@@ -1,5 +1,5 @@
 // Generado por publicar-web.js. Cambia de versión en cada publicación para que los móviles descarguen la nueva.
-const V='agenciapyme-202612101235', BASE=['./','index.html','logo.png','icono-192.png','icono-512.png','apple-touch-icon.png','manifest.webmanifest'];
+const V='agenciapyme-202612101248', BASE=['./','index.html','logo.png','icono-192.png','icono-512.png','apple-touch-icon.png','manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
