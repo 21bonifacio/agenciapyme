@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AgencIApyme</title>
+<meta name="description" content="Panel de gestión de AgencIApyme: citas, ingresos, cobros, clientes e impuestos a partir de un Excel.">
+<meta name="theme-color" content="#0b1f4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icono-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AgencIApyme">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: a small owner checking the month on a phone
+   IDEA the one-line answer first (what is left), then what makes it up
+   PICTURE monthly income and expense bars, tappable
+   COLOUR oxford blue band, white panels, blue income, magenta expense; each client business has its own band
+   TYPE Red Hat Display + Red Hat Text; LAYOUT band with the figure, panels below, bottom tabs on a phone */
+:root{color-scheme:light dark;--band:#0b1f4b;--bg:light-dark(#eef1f8,#070f26);--panel:light-dark(#fff,#101b3b);--ink:light-dark(#0d1731,#eef2ff);--soft:light-dark(#505c78,#aab5d3);--line:light-dark(#d8deeb,#26345e);--in:light-dark(#2a5bd7,#4f82f0);--out:light-dark(#e0115f,#e8447f);--cuo:light-dark(#0b8fa8,#36c9e3)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--out);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:max(16px,3vw)}
+header{background:var(--band);color:#fff;padding-block:14px 28px}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.top select{min-height:44px;max-width:100%;background:transparent;border:1px solid #ffffff66;border-radius:10px;padding:0 10px;font-weight:700}
+.top option{color:#0d1731;background:#fff}
+.logo{display:block;height:52px;width:auto;max-width:100%}
+.r{display:flex;gap:4px}
+nav{display:flex;gap:4px}
+nav button,#bx{min-height:44px;border:0;background:none;padding:0 14px;border-radius:10px;font-weight:500}
+nav button[aria-current=page],#bx[aria-current=page]{background:#fff;color:#0d1731;font-weight:700}
+nav svg{display:none}
+/* Datos clave en la cabecera de cada pestaña */
+.hx{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.hx>*{text-align:left;color:#fff;background:#ffffff12;border:1px solid #ffffff24;border-left:4px solid #ffffff66;border-radius:14px;padding:10px 16px;min-width:150px;max-width:100%}
+.hx small{display:block;font-size:13px;font-weight:500;color:#b4c3ea}
+.hx b{display:block;font:800 22px/1.2 "Red Hat Display",sans-serif;margin-top:2px;overflow-wrap:anywhere}
+.hx span{display:block;font-size:13px;color:#c9d5f3;margin-top:1px}
+.hx .ok{border-left-color:#3fb950}.hx .mal{border-left-color:#ff6b6b}.hx .aviso{border-left-color:#f5a524}.hx .cel{border-left-color:#36d1f0}
+.hx .mal b{color:#ffc2c2}
+.hx button{cursor:pointer;transition:background .15s,transform .15s}.hx button:hover{background:#ffffff22;transform:translateY(-1px)}
+.hx button[aria-pressed=true]{background:#fff;color:#0d1731}.hx button[aria-pressed=true] small,.hx button[aria-pressed=true] span{color:#3a4a73}
+.hx.chico>*{min-width:0;padding:7px 14px}.hx.chico b{font-size:19px}
+.hx.chico{gap:8px}
+/* Avisos y lo más importante dentro de cada pestaña */
+section.alerta{border:2px solid var(--rojo);background:color-mix(in srgb,var(--rojo) 6%,var(--panel))}
+section.alerta h2{color:var(--rojo)}
+.quita{margin-left:10px;font-size:14px;min-height:32px;padding:0 12px;vertical-align:middle}
+.btn.carga{min-height:36px;padding:0 14px;margin:0 0 0 8px;font-size:14px;vertical-align:middle}
+.ayuda{margin-top:10px}.ayuda summary{cursor:pointer;color:var(--soft);font-size:14px;font-weight:600;min-height:32px;display:flex;align-items:center}
+.ayuda summary:hover{color:var(--ink)}
+.kpi .dest{border:2px solid var(--in);background:color-mix(in srgb,var(--in) 10%,transparent)}
+.kpi .dest b{color:var(--in);font-size:28px}
+.kpi .malo b{color:var(--rojo)}
+.kpi .cero b{opacity:.4}
+.dia.prim{border:2px solid color-mix(in srgb,var(--naranja) 60%,transparent);background:color-mix(in srgb,var(--naranja) 8%,transparent);border-radius:14px;padding:14px;margin-bottom:8px}
+.dia.prim .fecha b{color:var(--naranja)}
+.dia.prim+.dia{border-top:0}
+.gk b{white-space:nowrap;font-size:clamp(22px,2.3vw,32px)}
+/* Pantallas grandes (app del ordenador a pantalla completa): más ancho, citas y calendario lado a lado, listas en columnas */
+@media(min-width:1400px){
+.wrap{max-width:min(1720px,94vw)}
+main>.wide.lado{grid-column:auto}
+.prox .pcs{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));column-gap:40px}
+.lst>.pros.pros{border-top:1px solid var(--line)}
+.lst>p{grid-column:1/-1}
+/* Cabecera más grande y con más vida en el ordenador */
+header{--k:min(1vw,1.8vh);padding-block:clamp(14px,calc(var(--k)*1.1),22px) clamp(28px,calc(var(--k)*2),40px);background:radial-gradient(ellipse 60% 120% at 88% 0%,#1f6fd133,transparent 70%),radial-gradient(ellipse 40% 90% at 8% 100%,#36d1f01f,transparent 70%),var(--band)}
+header .logo{height:clamp(52px,calc(var(--k)*3.1),62px)}
+header .medh{min-height:48px;gap:9px;padding:3px 16px 3px 8px}header .medh svg{width:clamp(36px,calc(var(--k)*2.3),44px);height:clamp(36px,calc(var(--k)*2.3),44px)}header .medh span{font-size:clamp(15px,calc(var(--k)*.95),18px)}header .medh small{font-size:12px}
+header nav{gap:4px}
+header nav button{display:flex;align-items:center;gap:8px;min-height:clamp(44px,calc(var(--k)*2.6),50px);padding:0 clamp(12px,calc(var(--k)*.9),18px);font-size:clamp(15px,calc(var(--k)*.85),17px);border-radius:12px;transition:background .15s}
+nav button:not([aria-current=page]):hover{background:#ffffff1a}
+nav svg{display:block;width:clamp(18px,calc(var(--k)*1.2),22px);height:clamp(18px,calc(var(--k)*1.2),22px);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header .mes{margin-top:clamp(16px,calc(var(--k)*1.3),26px);gap:8px;font-size:clamp(17px,calc(var(--k)*1.05),20px);font-weight:600}
+header .mes button{width:clamp(44px,calc(var(--k)*2.6),50px);height:clamp(44px,calc(var(--k)*2.6),50px);border-radius:12px;font-size:clamp(22px,calc(var(--k)*1.2),24px)}
+header .mes span{min-width:10em}
+header h1{font-size:clamp(17px,calc(var(--k)*1.1),21px);margin-top:clamp(14px,calc(var(--k)*1.2),22px)}
+header .big{font-size:clamp(60px,calc(var(--k)*4.6),92px);line-height:1}
+header .sub{font-size:clamp(16px,calc(var(--k)*.95),18px);margin-top:8px;color:#dbe5ff}
+header .busca{width:min(440px,34%)}
+#hero{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:48px}
+#hero>*{grid-column:1}
+#hero>.hx:not(.abajo){grid-column:2;grid-row:1/span 3;align-self:end;margin:0;flex-wrap:nowrap}
+header .hx:not(.chico)>*{min-width:clamp(170px,calc(var(--k)*11),220px);padding:clamp(10px,calc(var(--k)*.75),14px) 18px}
+header .hx:not(.chico) b{font-size:clamp(20px,calc(var(--k)*1.45),28px)}
+header .busca input{min-height:clamp(48px,calc(var(--k)*2.9),56px);font-size:clamp(16px,calc(var(--k)*.9),17px);border-radius:14px;padding-left:48px;background-size:22px;background-position:16px center}
+}
+.dia{display:grid;grid-template-columns:7em minmax(0,1fr);gap:4px 16px;border-top:1px solid var(--line);padding-block:14px}
+.dia:first-of-type{border-top:0;padding-top:0}
+.fecha{margin:0;font-size:15px;line-height:1.3}
+.fecha b{display:block;font:800 40px/1 "Red Hat Display",sans-serif}
+.dia .row:first-child{border-top:0;padding-top:2px}
+.ok{font-weight:700}
+details{margin-top:12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+dialog textarea{width:100%;height:9em;font:13px/1.4 ui-monospace,monospace;margin-top:8px}
+dialog h3{font-size:16px;margin:14px 0 4px}
+.mes{display:flex;align-items:center;gap:6px;margin-top:18px;min-height:44px;font-weight:500}
+.mes button{width:44px;height:44px;border:1px solid #ffffff66;border-radius:10px;background:none;font-size:22px;line-height:1}
+.mes button:disabled{opacity:.35;cursor:default}
+.mes span{min-width:9.5em;text-align:center}
+h1{font:500 17px/1.3 "Red Hat Text",sans-serif;margin:16px 0 2px}
+.big{font:800 clamp(44px,12vw,68px)/1.05 "Red Hat Display",sans-serif;letter-spacing:-.02em;margin:0}
+.sub{margin:6px 0 0}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px;max-width:560px}
+.duo button{text-align:left;background:#ffffff1c;border:0;border-radius:14px;padding:12px 16px}
+.duo b{display:block;font:700 clamp(21px,6vw,28px)/1.2 "Red Hat Display",sans-serif}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-block:20px 40px;align-items:start}
+section{background:var(--panel);border-radius:16px;padding:18px}
+.wide{grid-column:1/-1}
+h2{font:700 20px/1.25 "Red Hat Display",sans-serif;margin:0 0 10px}
+p{margin:0 0 10px}
+.soft{color:var(--soft);font-size:14px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:12px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px}
+.chart{position:relative;display:flex;height:230px;padding-left:58px}
+.grid{position:absolute;left:0;right:0;border-top:1px solid var(--line);font-size:13px;color:var(--soft);line-height:1;padding-top:3px}
+.col{position:relative;flex:1;border:0;background:none;padding:0 0 30px;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%;border-radius:8px}
+.col i{width:min(22px,38%);border-radius:4px 4px 0 0}
+.col span{position:absolute;bottom:4px;font-size:14px}
+.col[aria-pressed=true] span{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.col:hover{background:color-mix(in srgb,var(--in) 10%,transparent)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 6px;border-top:1px solid var(--line);text-align:right;font-weight:400}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+thead th{border:0;color:var(--soft);font-size:14px}
+tr.tot>*{font-weight:700}
+.scroll{overflow-x:auto}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 0;min-height:44px}
+.row:first-of-type{border-top:0}
+.row b{white-space:nowrap}
+.row small{font-size:14px;color:var(--soft);grid-column:1/-1}
+.row em{grid-column:1/-1;height:8px;border-radius:0 4px 4px 0;margin-top:5px}
+.late{font-weight:700;color:light-dark(#a80f33,#ff9db4)}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;background:var(--band);color:#fff;border:1px solid #ffffff55;font-weight:700;cursor:pointer;margin:0 8px 8px 0}
+.btn:focus-within{outline:3px solid var(--out)}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+#msg{white-space:pre-line}
+dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(560px,calc(100% - 24px));max-height:82%;padding:18px}
+dialog::backdrop{background:#040a1ab0}
+dialog header{all:unset;display:flex;justify-content:space-between;align-items:start;gap:12px}
+footer{padding-bottom:32px}
+.col em{font-style:normal}.col .ini{display:none}
+.prox{--cel:light-dark(#0e8fb0,#4fd0ee);background:color-mix(in srgb,var(--cel) 9%,var(--panel));border:2px solid var(--cel);box-shadow:0 6px 18px -10px color-mix(in srgb,var(--cel) 60%,transparent)}
+.prox h2{font-size:22px}
+.pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:4px}
+.pc{display:flex;gap:14px;align-items:flex-start;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--cel);border-radius:14px;padding:12px 14px;cursor:pointer}
+.pc:hover{border-color:var(--cel)}
+.pd{display:flex;flex-direction:column;align-items:center;min-width:58px;padding:6px 4px;border-radius:12px;background:var(--cel);color:#fff;line-height:1.1}
+.pd b{font:800 28px/1.1 "Red Hat Display",sans-serif}
+.pd small{font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.pt{display:flex;flex-direction:column;gap:3px;align-items:flex-start;min-width:0}
+.pt b{font:700 17px/1.25 "Red Hat Display",sans-serif}
+.pf{font-weight:700;color:var(--cel)}
+.pt small{font-size:14px;color:var(--soft)}
+:root{--gris:light-dark(#6b7280,#9ca3af);--verde:light-dark(#1a7f37,#3fb950);--rojo:light-dark(#c62828,#ff6b6b);--naranja:light-dark(#d9730d,#ffa94d)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{text-align:center;font-size:13px;font-weight:700;color:var(--soft);padding-bottom:2px}
+.cd{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:74px;padding:6px 2px;border:1px solid var(--line);border-radius:12px;background:none;cursor:pointer}
+.cd:hover{background:color-mix(in srgb,var(--in) 10%,transparent)}
+.cd b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:700;border:3px solid transparent}
+.cd small{font-size:12px;color:var(--soft);line-height:1.2;text-align:center}
+.cd .cr{display:none}
+.cd.hoy{border:2px solid var(--in)}
+.cd.verde b{border-color:var(--verde);color:var(--verde)}
+.cd.rojo b{border-color:var(--rojo);color:var(--rojo)}
+.cd.naranja b{border-color:var(--naranja);color:var(--naranja)}
+.cd.gris b{border-color:var(--gris);color:var(--gris)}
+.cd.azul b{border-color:var(--in);border-style:dashed}
+.bar{height:8px;border-radius:0 4px 4px 0;background:var(--rojo);grid-column:1/-1;margin-top:5px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.kpi div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font:700 24px/1.2 "Red Hat Display",sans-serif}
+.o{display:inline-block;width:12px;height:12px;border-radius:50%!important;border:3px solid;box-sizing:border-box;vertical-align:-1px}
+.o.verde{border-color:var(--verde)}.o.gris{border-color:var(--gris)}.o.azul{border-color:var(--in)}.o.rojo{border-color:var(--rojo)}.o.naranja{border-color:var(--naranja)}
+.cleg{margin:12px 0 0;font-size:14px}
+.chip{font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;align-self:start}
+.chip.verde{color:var(--verde);border-color:var(--verde)}.chip.rojo{color:var(--rojo);border-color:var(--rojo)}
+.chip.gris{color:var(--gris);border-color:var(--gris)}.chip.azul{color:var(--in);border-color:var(--in)}.chip.naranja{color:var(--naranja);border-color:var(--naranja)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-self:start}
+.soft .chip{margin-left:6px}
+dialog h3{font:700 16px/1.3 "Red Hat Display",sans-serif;margin:16px 0 4px}
+.duo.claro button{background:color-mix(in srgb,var(--in) 10%,transparent)}
+.logob{border:0;background:none;padding:4px;margin:-4px;border-radius:12px;transition:transform .2s}
+.logob:hover{transform:scale(1.04)}
+.logob[aria-current=page]{box-shadow:0 0 0 2px #36d1f0,0 0 24px #36d1f066}
+.res4 small{display:block;color:var(--soft);font-size:13px}
+.res4 .pos b{color:var(--in)}.res4 .neg b{color:var(--out)}
+.tot{margin:0 0 10px}.tot b{font:700 22px/1.2 "Red Hat Display",sans-serif;margin-left:6px}
+.pila{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:2px;margin-bottom:8px}
+.pila i{display:block;min-width:4px}
+.volver{margin-top:16px;background:#ffffff1c;color:#fff;border:1px solid #ffffff44}
+.duo>div{background:#ffffff1c;border-radius:14px;padding:12px 16px}
+.big.grad{background:linear-gradient(90deg,#fff 10%,#7fe3f7 60%,#36d1f0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gx{background:radial-gradient(120% 140% at 0% 0%,#1a3a8f 0%,#0b1f4b 45%,#060f2b 100%);color:#eef4ff;border:1px solid #ffffff1f;box-shadow:0 24px 60px -30px #0b1f4bcc;position:relative;overflow:hidden;animation:sube .7s both}
+.gx h2{color:#fff}.gx .soft{color:#b4c3ea}
+.gx .row{border-color:#ffffff1f}.gx .row small{color:#b4c3ea}
+.gx .row em{background:linear-gradient(90deg,#2a5bd7,#36d1f0);box-shadow:0 0 12px #36d1f055}
+.gx .leg span{color:#dfe8ff}
+.gk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.gk>div{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:16px;padding:16px 18px;backdrop-filter:blur(4px)}
+.gk>div>span{display:block;color:#b4c3ea;font-weight:500}
+.gk b{display:block;font:800 clamp(22px,3vw,36px)/1.15 "Red Hat Display",sans-serif;background:linear-gradient(90deg,#fff,#7fe3f7);-webkit-background-clip:text;background-clip:text;color:transparent;margin:4px 0 2px}
+.gk small{color:#8fa3d6;font-size:14px}
+.acu{position:relative;height:300px;margin-top:8px}
+.acu svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:revela 1.8s cubic-bezier(.2,.7,.2,1) both}
+.acu line{stroke:#ffffff1f;stroke-width:1;vector-effect:non-scaling-stroke}
+.acu .ln{fill:none;stroke-width:3.5;vector-effect:non-scaling-stroke;stroke-linejoin:round;filter:drop-shadow(0 0 6px currentColor)}
+.gy{position:absolute;left:0;transform:translateY(-120%);font-size:12px;color:#8fa3d6}
+.ejes{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#8fa3d6}
+.ejes span,.gb span{text-align:center}
+.ejes em,.gb em{font-style:normal}.ejes .ini,.gb .ini{display:none}
+.tl{list-style:none;margin:8px 0 0;padding:0;position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 24px}
+.tl li{position:relative;padding:0 0 18px 34px;animation:sube .6s both;animation-delay:calc(var(--i)*70ms)}
+.tl li::before{content:'';position:absolute;left:4px;top:6px;width:14px;height:14px;border-radius:50%;background:#36d1f0;box-shadow:0 0 0 4px #36d1f033,0 0 16px #36d1f0}
+.tl li::after{content:'';position:absolute;left:10px;top:24px;bottom:0;width:2px;background:linear-gradient(#36d1f0aa,#2a5bd700)}
+.tl time{display:block;font-size:13px;font-weight:700;color:#7fe3f7;text-transform:uppercase;letter-spacing:.05em}
+.tl b{display:block;font:700 19px/1.3 "Red Hat Display",sans-serif;color:#fff}
+.tl span{color:#c9d5f3}
+.tl .ahora::before{background:#ff4f93;box-shadow:0 0 0 4px #ff4f9333,0 0 18px #ff4f93}
+.gb{display:flex;align-items:flex-end;gap:6px;height:200px;margin-top:10px}
+.gb div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:#8fa3d6}
+.gb b{color:#fff;font-size:14px;margin-bottom:4px}
+.gb i{display:block;width:min(34px,70%);border-radius:8px 8px 3px 3px;background:linear-gradient(#36d1f0,#2a5bd7);box-shadow:0 0 18px #36d1f055;transform-origin:bottom;animation:crece .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*60ms)}
+.gb span{margin-top:6px}
+@keyframes sube{from{opacity:0;transform:translateY(14px)}}
+@keyframes crece{from{transform:scaleY(0)}}
+@keyframes revela{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media(prefers-reduced-motion:reduce){.gx,.tl li,.gb i,.acu svg{animation:none}.logob{transition:none}}
+.medh{margin-right:auto;display:flex;align-items:center;gap:8px;background:#ffffff14;border:1px solid #ffffff33;border-radius:99px;padding:3px 14px 3px 8px;color:#fff;min-height:44px}
+.medh span{font-weight:700;line-height:1.15;text-align:left}.medh small{display:block;font-size:11px;font-weight:500;color:#b4c3ea}
+.mtop{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.mniv{margin:0;color:#7fe3f7;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:13px}
+.mnom{margin:0;font:800 clamp(34px,6vw,52px)/1.05 "Red Hat Display",sans-serif;background:linear-gradient(90deg,#fff,#7fe3f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mbar{height:12px;border-radius:6px;background:#ffffff1f;overflow:hidden;margin:10px 0 4px;max-width:420px}
+.mbar i{display:block;height:100%;background:linear-gradient(90deg,#2a5bd7,#36d1f0);box-shadow:0 0 12px #36d1f0;animation:llena 1.4s both}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:20px 0 8px}
+.mc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:14px;padding:12px 8px}
+.mc b{color:#fff}.mc small{color:#8fa3d6}.mc span{font-size:12px;color:#c9d5f3}
+.mc.off{opacity:.7}.mc.act{border-color:#36d1f0;box-shadow:0 0 0 1px #36d1f0,0 0 24px #36d1f055}
+.mrrh{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
+.mrrh b{font:800 clamp(34px,6vw,48px)/1.1 "Red Hat Display",sans-serif;background:linear-gradient(90deg,#fff,#5ef2d0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mrrh span{color:#c9d5f3}
+.gb.v i{background:linear-gradient(#5ef2d0,#0b8fa8);box-shadow:0 0 18px #5ef2d055}
+.acu .tip{position:absolute;z-index:2;width:190px;background:#0b1f4bf0;border:1px solid #36d1f0;border-radius:12px;padding:8px 12px;color:#fff;pointer-events:none;box-shadow:0 0 22px #36d1f066}
+.acu .tip small{display:block;color:#b4c3ea;font-size:12px}.acu .tip b{font:800 22px/1.2 "Red Hat Display",sans-serif;color:#5ef2d0}
+.acu .guia{position:absolute;z-index:1;width:4px;margin-left:-2px;border-radius:2px;background:linear-gradient(#36d1f0,#ff4f93);box-shadow:0 0 12px #36d1f0;pointer-events:none}
+.acu{touch-action:pan-y}
+@keyframes late{50%{transform:scale(1.04)}}
+@keyframes llena{from{width:0}}
+@media(prefers-reduced-motion:reduce){.mtop .med,.mbar i{animation:none}}
+.med{overflow:visible;filter:drop-shadow(0 3px 4px #0008)}
+.med.bloq{filter:grayscale(.75) brightness(.6) drop-shadow(0 3px 4px #0008)}
+.mtop{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.mfoco{position:relative;padding:10px 26px;border-radius:50%;background:radial-gradient(closest-side,#36d1f055,#36d1f018 60%,transparent)}
+.mfoco::before{content:'';position:absolute;inset:-10px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 8%,#7fe3f733 10%,transparent 12% 33%,#7fe3f733 35%,transparent 37% 58%,#7fe3f733 60%,transparent 62% 83%,#7fe3f733 85%,transparent 87%);animation:gira 18s linear infinite}
+.mfoco .med{position:relative;filter:drop-shadow(0 0 22px #36d1f088) drop-shadow(0 6px 8px #000a);animation:late 3s ease-in-out infinite}
+.med .sweep{animation:sweep 4.5s ease-in-out infinite}
+.mtxt{flex:1 1 280px}
+.msig{display:flex;gap:14px;align-items:center;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:14px;padding:10px 14px;margin-top:12px;max-width:460px}
+.msig>div{flex:1}.msig small{display:block;color:#8fa3d6;font-size:12px}.msig b{color:#fff}.msig span{font-size:13px;color:#c9d5f3}
+.mgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.mc{transition:transform .2s,box-shadow .2s;animation:sube .5s both;animation-delay:calc(var(--i)*50ms)}
+.mc:hover{transform:translateY(-4px);box-shadow:0 12px 24px -12px #000}
+.mc.act{background:radial-gradient(circle at 50% 35%,#36d1f033,#ffffff0d 70%)}
+@keyframes gira{to{transform:rotate(360deg)}}
+@keyframes sweep{0%{transform:translateX(-20px)}55%,100%{transform:translateX(110px)}}
+@media(prefers-reduced-motion:reduce){.mfoco::before,.mfoco .med,.med .sweep,.mc{animation:none}.mc{transition:none}}
+#hero{position:relative}
+.busca{position:absolute;right:0;top:50%;transform:translateY(-50%);width:min(360px,42%)}
+.busca input{width:100%;min-height:48px;border-radius:12px;border:1px solid #ffffff55;background:#ffffff1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23cfe0ff' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") no-repeat 14px 50%;color:#fff;padding:0 14px 0 44px;font-size:17px}
+.busca input::placeholder{color:#c9d5f3}
+.busca input:focus{outline:3px solid #36d1f0;outline-offset:1px;background-color:#ffffff26}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-q][hidden]{display:none!important}
+@media(max-width:700px){
+.busca{position:static;transform:none;width:100%;margin-top:16px}
+.hx{gap:8px;margin-top:16px}.hx>*{flex:1 1 140px;min-width:0;padding:8px 12px}.hx b{font-size:18px}.hx.chico>*{flex:0 1 auto}.hx.chico b{font-size:17px}
+.mfoco{padding:6px 14px}.mtop{justify-content:center;text-align:left}
+.mgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mc{padding:10px 4px}.mc span{font-size:11px}
+.gb.v b{display:none}.gb.v div:last-child b{display:block}.medh{padding-right:10px}
+.gk{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gk>div{padding:12px}.gk b{font-size:21px}.gk small{font-size:12px}
+.ejes .lab,.gb .lab{display:none}.ejes .ini,.gb .ini{display:inline}.acu{height:220px}.gb{height:160px;gap:3px}
+.chart.mucho .col .lab{display:none}.chart.mucho .col .ini{display:inline}
+.cal{gap:3px}
+.cd{min-height:54px;padding:4px 0;border-radius:9px}
+.cd b{width:28px;height:28px;font-size:14px;border-width:2.5px}
+.cd .lg{display:none}
+.cd .cr{display:inline-block;min-width:16px;padding:0 4px;border-radius:99px;background:var(--in);color:#fff;font-weight:700;font-size:11px}
+main{grid-template-columns:minmax(0,1fr)}
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--band);padding:6px 8px;border-top:1px solid #ffffff33}
+nav{gap:0;justify-content:space-between}
+nav{padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1 1 0;min-width:0;min-height:62px;padding:6px 0;font-size:12px;letter-spacing:-.2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px}
+nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.logo{height:42px}
+.dia{grid-template-columns:4.6em minmax(0,1fr);gap:4px 12px}
+.fecha b{font-size:32px}
+footer{padding-bottom:110px}
+.chart{padding-left:50px}
+.scroll table{font-size:13px}
+.scroll th,.scroll td{padding-inline:3px 0}
+.scroll td{white-space:nowrap}
+.scroll thead th{font-size:13px}
+}
+.filtros{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:6px}
+.filtros label{display:flex;align-items:center;gap:8px;font-weight:500}
+.filtros select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--panel);color:var(--ink);max-width:100%}
+.pros{display:block;border-top:1px solid var(--line);padding-block:12px 4px}
+.pros:first-of-type{border-top:0}
+.pros h3{font:700 17px/1.3 "Red Hat Display",sans-serif;margin:0 0 2px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}
+.pros h3 span{font:500 14px/1.6 "Red Hat Text",sans-serif;color:var(--soft)}
+.pros p{margin:0 0 2px;font-size:15px}
+.pros .soft{margin:0}
+.lnk{display:flex;flex-wrap:wrap;gap:0 20px}
+.lnk a{display:inline-flex;align-items:center;min-height:44px;color:var(--in);font-weight:700;text-underline-offset:3px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-right:6px}
+.aviso{border-left:4px solid var(--band)}
+.aviso .btn{margin-top:8px}
+</style>
+<style>header{padding-top:max(14px,env(safe-area-inset-top))}</style>
+</head><body>
+<header><div class="wrap">
+<div class="top"><button class="logob" id="home" data-t="Empresa" title="Resumen global de la empresa"><img class="logo" src="logo.png" alt="AgencIApyme: resumen global"></button><button class="medh" id="medh" data-ir="medallas"></button><div class="r"><nav id="nav" aria-label="Secciones"></nav></div></div>
+<div class="mes" id="mes"><button id="ant" aria-label="Mes anterior">‹</button><span id="mesn"></span><button id="sig" aria-label="Mes siguiente">›</button></div>
+<div id="hero"></div>
+</div></header>
+<main class="wrap" id="main"></main>
+<footer class="wrap soft" id="pie"></footer>
+<dialog id="dlg" aria-labelledby="dt"><header><h2 id="dt"></h2><button class="btn" id="cerrar">Cerrar</button></header><div id="dl"></div></dialog>
+<script>
+{
+/*DATOS*/
+// Foto de PRUEBA.xlsx que va dentro del panel al publicarlo (herramientas/publicar-panel.js): así se ve en cualquier sitio
+// aunque la app del PC no haya guardado todavía su copia. Se usa la más reciente de las dos.
+const FOTO={"datos":"{\"v\":2,\"s\":[\"2025-12-15\",\"F25-001\",\"Osteopatía Nudo\",\"Automatización de atención al cliente básico\",\"Único\",\"2026-01-14\",\"2025-12-16\",\"F25-002\",\"Yoga Loto Salamanca\",\"2026-01-15\",\"2026-01-01\",\"F26-001\",\"Mantenimiento de atención al cliente básico\",\"Mensual\",\"2026-01-31\",\"F26-002\",\"2026-01-19\",\"F26-003\",\"Electricidad Voltio\",\"Automatización de finanzas\",\"2026-02-18\",\"2026-02-01\",\"F26-004\",\"Mantenimiento finanzas\",\"2026-03-03\",\"F26-005\",\"F26-006\",\"2026-02-04\",\"F26-007\",\"Fisio Vértebra\",\"Automatización pack completo avanzado\",\"2026-03-06\",\"2026-02-09\",\"F26-008\",\"Cerrajería Llave Maestra\",\"2026-03-11\",\"2026-02-16\",\"F26-009\",\"Masajes Alameda\",\"Automatización pack completo básico\",\"2026-03-18\",\"2026-03-01\",\"F26-010\",\"2026-03-31\",\"F26-011\",\"F26-012\",\"Mantenimiento pack completo avanzado\",\"F26-013\",\"Mantenimiento pack completo básico\",\"F26-014\",\"F26-015\",\"2026-03-02\",\"F26-016\",\"Centro Brillo\",\"2026-04-01\",\"2026-03-09\",\"F26-017\",\"Fisioterapia Elena Mora\",\"2026-04-08\",\"2026-03-13\",\"F26-018\",\"Fontanería Hidro Sal\",\"2026-04-12\",\"F26-019\",\"Pilates Equilibrio\",\"2026-04-17\",\"2026-03-25\",\"F26-020\",\"Psicología Sendero\",\"Automatización de atención al cliente avanzado\",\"2026-04-24\",\"F26-021\",\"2026-05-01\",\"F26-022\",\"F26-023\",\"F26-024\",\"F26-025\",\"F26-026\",\"F26-027\",\"F26-028\",\"F26-029\",\"F26-030\",\"Mantenimiento de atención al cliente avanzado\",\"F26-031\",\"2026-04-09\",\"F26-032\",\"Academia Idiomas Puente\",\"2026-05-09\",\"2026-04-13\",\"F26-033\",\"Autoescuela Rotonda\",\"2026-05-13\",\"2026-04-27\",\"F26-034\",\"2026-05-27\",\"F26-035\",\"2026-05-31\",\"F26-036\",\"F26-037\",\"F26-038\",\"Cerrajería Candado\",\"F26-039\",\"F26-040\",\"F26-041\",\"F26-042\",\"F26-043\",\"F26-044\",\"F26-045\",\"F26-046\",\"F26-047\",\"F26-048\",\"F26-049\",\"2026-05-04\",\"F26-050\",\"Osteo Balance\",\"2026-06-03\",\"2026-05-05\",\"F26-051\",\"Logopedia Voz Clara\",\"2026-06-04\",\"2026-05-25\",\"F26-052\",\"Box Fuerza\",\"2026-06-24\",\"2026-05-28\",\"F26-053\",\"Centro de Estudios Delta\",\"2026-06-27\",\"2026-05-29\",\"F26-054\",\"The Fade Room\",\"2026-06-28\",\"2026-06-01\",\"F26-055\",\"2026-07-01\",\"F26-056\",\"F26-057\",\"F26-058\",\"F26-059\",\"F26-060\",\"F26-061\",\"F26-062\",\"F26-063\",\"F26-064\",\"F26-065\",\"F26-066\",\"F26-067\",\"F26-068\",\"F26-069\",\"Nutrición Semilla\",\"F26-070\",\"F26-071\",\"F26-072\",\"F26-073\",\"F26-074\",\"F26-075\",\"2026-06-02\",\"F26-076\",\"Taller Chapa Express\",\"2026-07-02\",\"2026-06-11\",\"F26-077\",\"Foto Estudio Encuadre\",\"2026-07-11\",\"2026-06-12\",\"F26-078\",\"2026-07-12\",\"2026-06-19\",\"F26-079\",\"Nails Coral\",\"2026-07-19\",\"2026-06-25\",\"F26-080\",\"Estilistas Calvo\",\"2026-07-25\",\"F26-081\",\"2026-07-31\",\"F26-082\",\"F26-083\",\"F26-084\",\"F26-085\",\"F26-086\",\"F26-087\",\"F26-088\",\"F26-089\",\"F26-090\",\"F26-091\",\"F26-092\",\"F26-093\",\"F26-094\",\"F26-095\",\"F26-096\",\"F26-097\",\"F26-098\",\"F26-099\",\"F26-100\",\"F26-101\",\"F26-102\",\"F26-103\",\"F26-104\",\"F26-105\",\"2026-07-06\",\"F26-106\",\"Podología Huella\",\"2026-08-05\",\"2026-07-08\",\"F26-107\",\"Belleza Olivo\",\"2026-08-07\",\"2026-07-17\",\"F26-108\",\"Veterinaria Patas\",\"2026-08-16\",\"2026-08-01\",\"F26-109\",\"2026-08-31\",\"F26-110\",\"F26-111\",\"F26-112\",\"F26-113\",\"F26-114\",\"F26-115\",\"F26-116\",\"F26-117\",\"F26-118\",\"F26-119\",\"F26-120\",\"F26-121\",\"F26-122\",\"F26-123\",\"F26-124\",\"F26-125\",\"F26-126\",\"F26-127\",\"F26-128\",\"F26-129\",\"F26-130\",\"F26-131\",\"F26-132\",\"F26-133\",\"F26-134\",\"F26-135\",\"F26-136\",\"2026-08-03\",\"F26-137\",\"Centro Piel Nueva\",\"2026-09-02\",\"2026-08-28\",\"F26-138\",\"Peluquería Ana Peña\",\"2026-09-27\",\"2026-09-01\",\"F26-139\",\"2026-10-01\",\"F26-140\",\"F26-141\",\"F26-142\",\"F26-143\",\"F26-144\",\"F26-145\",\"F26-146\",\"F26-147\",\"F26-148\",\"F26-149\",\"F26-150\",\"F26-151\",\"F26-152\",\"F26-153\",\"F26-154\",\"F26-155\",\"F26-156\",\"F26-157\",\"F26-158\",\"F26-159\",\"F26-160\",\"F26-161\",\"F26-162\",\"F26-163\",\"F26-164\",\"F26-165\",\"F26-166\",\"F26-167\",\"F26-168\",\"2026-09-07\",\"F26-169\",\"Autoescuela Carril\",\"2026-10-07\",\"2026-09-10\",\"F26-170\",\"Salón Malva\",\"2026-10-10\",\"2026-09-18\",\"F26-171\",\"Logopedia Palabritas\",\"2026-10-18\",\"2026-09-25\",\"F26-172\",\"Entrena con Dani Ruiz\",\"2026-10-25\",\"2026-09-28\",\"F26-173\",\"Estética Aura\",\"2026-10-28\",\"F26-174\",\"2026-10-31\",\"F26-175\",\"F26-176\",\"F26-177\",\"F26-178\",\"F26-179\",\"F26-180\",\"F26-181\",\"F26-182\",\"F26-183\",\"F26-184\",\"F26-185\",\"F26-186\",\"F26-187\",\"F26-188\",\"F26-189\",\"F26-190\",\"F26-191\",\"F26-192\",\"F26-193\",\"F26-194\",\"F26-195\",\"F26-196\",\"F26-197\",\"F26-198\",\"F26-199\",\"F26-200\",\"F26-201\",\"F26-202\",\"F26-203\",\"F26-204\",\"F26-205\",\"F26-206\",\"F26-207\",\"2026-10-05\",\"F26-208\",\"Peluquería Lúa\",\"2026-11-04\",\"2026-10-19\",\"F26-209\",\"Barbería El Navajero\",\"2026-11-18\",\"2026-10-22\",\"F26-210\",\"Peluquería Nieves Sanz\",\"2026-11-21\",\"2026-10-26\",\"F26-211\",\"Studio Rizos\",\"2026-11-25\",\"2026-11-01\",\"F26-212\",\"2026-12-01\",\"F26-213\",\"F26-214\",\"F26-215\",\"F26-216\",\"F26-217\",\"F26-218\",\"F26-219\",\"F26-220\",\"F26-221\",\"F26-222\",\"F26-223\",\"F26-224\",\"F26-225\",\"F26-226\",\"F26-227\",\"F26-228\",\"F26-229\",\"F26-230\",\"F26-231\",\"F26-232\",\"F26-233\",\"F26-234\",\"F26-235\",\"F26-236\",\"F26-237\",\"F26-238\",\"F26-239\",\"F26-240\",\"F26-241\",\"F26-242\",\"F26-243\",\"F26-244\",\"F26-245\",\"F26-246\",\"F26-247\",\"F26-248\",\"F26-249\",\"2026-11-02\",\"F26-250\",\"Esmalte Studio\",\"2026-12-02\",\"F26-251\",\"Fisioterapia Arrabal\",\"2026-11-09\",\"F26-252\",\"Talleres Hnos. Gallego\",\"2026-12-09\",\"2026-11-16\",\"F26-253\",\"Estética Sara Gil\",\"2026-12-16\",\"F26-254\",\"Fontanería Grifo\",\"2026-11-24\",\"F26-255\",\"Dietista Paula Roca\",\"2026-12-24\",\"F26-256\",\"Taller Mecánico Piñón\",\"2026-12-25\",\"2026-11-30\",\"F26-257\",\"Neumáticos Ruta\",\"2026-12-30\",\"F26-258\",\"2026-12-31\",\"F26-259\",\"F26-260\",\"F26-261\",\"F26-262\",\"F26-263\",\"F26-264\",\"F26-265\",\"F26-266\",\"F26-267\",\"F26-268\",\"F26-269\",\"F26-270\",\"F26-271\",\"F26-272\",\"F26-273\",\"F26-274\",\"F26-275\",\"F26-276\",\"F26-277\",\"F26-278\",\"F26-279\",\"F26-280\",\"F26-281\",\"F26-282\",\"F26-283\",\"F26-284\",\"F26-285\",\"F26-286\",\"F26-287\",\"F26-288\",\"F26-289\",\"F26-290\",\"F26-291\",\"F26-292\",\"F26-293\",\"F26-294\",\"F26-295\",\"F26-296\",\"F26-297\",\"F26-298\",\"F26-299\",\"F26-300\",\"F26-301\",\"2026-12-07\",\"F26-302\",\"Taller Motor Charro\",\"2027-01-06\",\"2025-12-01\",\"Google\",\"Google Workspace (correo de la agencia)\",\"Software\",\"2025-12-02\",\"Anthropic\",\"Claude Pro para preparar los proyectos\",\"MediaMarkt\",\"Ordenador portátil para el trabajo\",\"Equipos\",\"2025-12-03\",\"Imprenta Plaza\",\"Tarjetas de visita y folletos\",\"Publicidad\",\"2025-12-04\",\"Hostinger\",\"Dominio y web de la agencia (1 año)\",\"Web\",\"2025-12-05\",\"Gestoría Puerta Zamora\",\"Cuota mensual de la gestoría\",\"Gestoría\",\"2025-12-10\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Osteopatía Nudo\",\"Servidores\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Yoga Loto Salamanca\",\"2025-12-12\",\"Movistar\",\"Línea móvil de trabajo\",\"Teléfono\",\"2025-12-22\",\"BP\",\"Gasolina para las visitas\",\"Desplazamientos\",\"2025-12-26\",\"Seguridad Social\",\"Cuota de autónomos (tarifa plana)\",\"2026-01-02\",\"2026-01-05\",\"2026-01-08\",\"Mapfre\",\"Seguro de responsabilidad civil (1 año)\",\"Seguros\",\"2026-01-10\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Electricidad Voltio\",\"2026-01-12\",\"2026-01-13\",\"Repsol\",\"Meta\",\"Anuncios en Instagram y Facebook\",\"2026-01-28\",\"Mensajes de WhatsApp · Osteopatía Nudo\",\"WhatsApp\",\"Mensajes de WhatsApp · Yoga Loto Salamanca\",\"Uso de IA (Claude Haiku 5.5) · Osteopatía Nudo\",\"IA\",\"Uso de IA (Claude Haiku 5.5) · Yoga Loto Salamanca\",\"2026-02-02\",\"2026-02-05\",\"2026-02-10\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Cerrajería Llave Maestra\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Fisio Vértebra\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Masajes Alameda\",\"Twilio\",\"Número de teléfono para la IA · Fisio Vértebra\",\"Telefonía\",\"2026-02-12\",\"2026-02-15\",\"2026-02-23\",\"2026-02-27\",\"2026-02-28\",\"Mensajes de WhatsApp · Electricidad Voltio\",\"Uso de IA (Claude Haiku 5.5) · Electricidad Voltio\",\"2026-03-05\",\"2026-03-10\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Centro Brillo\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Fisioterapia Elena Mora\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Fontanería Hidro Sal\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Pilates Equilibrio\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Psicología Sendero\",\"Número de teléfono para la IA · Fisioterapia Elena Mora\",\"Número de teléfono para la IA · Psicología Sendero\",\"2026-03-12\",\"2026-03-15\",\"2026-03-17\",\"2026-03-27\",\"2026-03-28\",\"ElevenLabs\",\"Llamadas atendidas por IA (unos 250 minutos) · Fisio Vértebra\",\"IA de voz\",\"Mensajes de WhatsApp · Cerrajería Llave Maestra\",\"Mensajes de WhatsApp · Fisio Vértebra\",\"Mensajes de WhatsApp · Masajes Alameda\",\"Uso de IA (Claude Haiku 5.5) · Cerrajería Llave Maestra\",\"Uso de IA (Claude Haiku 5.5) · Fisio Vértebra\",\"Uso de IA (Claude Haiku 5.5) · Masajes Alameda\",\"2026-04-02\",\"2026-04-05\",\"2026-04-10\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Academia Idiomas Puente\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Autoescuela Rotonda\",\"2026-04-15\",\"Cepsa\",\"2026-04-28\",\"Llamadas atendidas por IA (unos 250 minutos) · Fisioterapia Elena Mora\",\"Llamadas atendidas por IA (unos 250 minutos) · Psicología Sendero\",\"Mensajes de WhatsApp · Centro Brillo\",\"Mensajes de WhatsApp · Fisioterapia Elena Mora\",\"Mensajes de WhatsApp · Fontanería Hidro Sal\",\"Mensajes de WhatsApp · Pilates Equilibrio\",\"Mensajes de WhatsApp · Psicología Sendero\",\"Uso de IA (Claude Haiku 5.5) · Centro Brillo\",\"Uso de IA (Claude Haiku 5.5) · Fisioterapia Elena Mora\",\"Uso de IA (Claude Haiku 5.5) · Fontanería Hidro Sal\",\"Uso de IA (Claude Haiku 5.5) · Pilates Equilibrio\",\"Uso de IA (Claude Haiku 5.5) · Psicología Sendero\",\"2026-05-02\",\"2026-05-10\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Box Fuerza\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Centro de Estudios Delta\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Cerrajería Candado\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Logopedia Voz Clara\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Osteo Balance\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · The Fade Room\",\"Número de teléfono para la IA · Logopedia Voz Clara\",\"Número de teléfono para la IA · Osteo Balance\",\"2026-05-12\",\"2026-05-15\",\"Mensajes de WhatsApp · Academia Idiomas Puente\",\"Mensajes de WhatsApp · Autoescuela Rotonda\",\"Uso de IA (Claude Haiku 5.5) · Academia Idiomas Puente\",\"Uso de IA (Claude Haiku 5.5) · Autoescuela Rotonda\",\"2026-06-05\",\"2026-06-10\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Estilistas Calvo\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Foto Estudio Encuadre\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Nails Coral\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Nutrición Semilla\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Taller Chapa Express\",\"Número de teléfono para la IA · Foto Estudio Encuadre\",\"2026-06-15\",\"2026-06-16\",\"2026-06-26\",\"Llamadas atendidas por IA (unos 250 minutos) · Logopedia Voz Clara\",\"Llamadas atendidas por IA (unos 250 minutos) · Osteo Balance\",\"Mensajes de WhatsApp · Box Fuerza\",\"Mensajes de WhatsApp · Centro de Estudios Delta\",\"Mensajes de WhatsApp · Cerrajería Candado\",\"Mensajes de WhatsApp · Logopedia Voz Clara\",\"Mensajes de WhatsApp · Osteo Balance\",\"Mensajes de WhatsApp · The Fade Room\",\"Uso de IA (Claude Haiku 5.5) · Box Fuerza\",\"Uso de IA (Claude Haiku 5.5) · Centro de Estudios Delta\",\"Uso de IA (Claude Haiku 5.5) · Cerrajería Candado\",\"Uso de IA (Claude Haiku 5.5) · Logopedia Voz Clara\",\"Uso de IA (Claude Haiku 5.5) · Osteo Balance\",\"Uso de IA (Claude Haiku 5.5) · The Fade Room\",\"2026-07-05\",\"2026-07-10\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Belleza Olivo\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Podología Huella\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Veterinaria Patas\",\"Número de teléfono para la IA · Podología Huella\",\"2026-07-14\",\"2026-07-28\",\"Llamadas atendidas por IA (unos 250 minutos) · Foto Estudio Encuadre\",\"Mensajes de WhatsApp · Estilistas Calvo\",\"Mensajes de WhatsApp · Foto Estudio Encuadre\",\"Mensajes de WhatsApp · Nails Coral\",\"Mensajes de WhatsApp · Nutrición Semilla\",\"Mensajes de WhatsApp · Taller Chapa Express\",\"Uso de IA (Claude Haiku 5.5) · Estilistas Calvo\",\"Uso de IA (Claude Haiku 5.5) · Foto Estudio Encuadre\",\"Uso de IA (Claude Haiku 5.5) · Nails Coral\",\"Uso de IA (Claude Haiku 5.5) · Nutrición Semilla\",\"Uso de IA (Claude Haiku 5.5) · Taller Chapa Express\",\"2026-08-02\",\"2026-08-10\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Centro Piel Nueva\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Peluquería Ana Peña\",\"2026-08-12\",\"Llamadas atendidas por IA (unos 250 minutos) · Podología Huella\",\"Mensajes de WhatsApp · Belleza Olivo\",\"Mensajes de WhatsApp · Podología Huella\",\"Mensajes de WhatsApp · Veterinaria Patas\",\"Uso de IA (Claude Haiku 5.5) · Belleza Olivo\",\"Uso de IA (Claude Haiku 5.5) · Podología Huella\",\"Uso de IA (Claude Haiku 5.5) · Veterinaria Patas\",\"2026-09-05\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Autoescuela Carril\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Entrena con Dani Ruiz\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Estética Aura\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Logopedia Palabritas\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Salón Malva\",\"2026-09-12\",\"2026-09-15\",\"Mensajes de WhatsApp · Centro Piel Nueva\",\"Mensajes de WhatsApp · Peluquería Ana Peña\",\"Uso de IA (Claude Haiku 5.5) · Centro Piel Nueva\",\"Uso de IA (Claude Haiku 5.5) · Peluquería Ana Peña\",\"2026-10-02\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Barbería El Navajero\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Peluquería Lúa\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Peluquería Nieves Sanz\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Studio Rizos\",\"2026-10-12\",\"2026-10-15\",\"Mensajes de WhatsApp · Autoescuela Carril\",\"Mensajes de WhatsApp · Entrena con Dani Ruiz\",\"Mensajes de WhatsApp · Estética Aura\",\"Mensajes de WhatsApp · Logopedia Palabritas\",\"Mensajes de WhatsApp · Salón Malva\",\"Uso de IA (Claude Haiku 5.5) · Autoescuela Carril\",\"Uso de IA (Claude Haiku 5.5) · Entrena con Dani Ruiz\",\"Uso de IA (Claude Haiku 5.5) · Estética Aura\",\"Uso de IA (Claude Haiku 5.5) · Logopedia Palabritas\",\"Uso de IA (Claude Haiku 5.5) · Salón Malva\",\"2026-11-05\",\"2026-11-10\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Dietista Paula Roca\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Esmalte Studio\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Estética Sara Gil\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Fisioterapia Arrabal\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Fontanería Grifo\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Neumáticos Ruta\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Taller Mecánico Piñón\",\"Alquiler del servidor VPS KVM 1 (n8n es gratis) · Talleres Hnos. Gallego\",\"Número de teléfono para la IA · Fisioterapia Arrabal\",\"Número de teléfono para la IA · Fontanería Grifo\",\"Número de teléfono para la IA · Taller Mecánico Piñón\",\"2026-11-12\",\"2026-11-15\",\"2026-11-17\",\"2026-11-27\",\"2026-11-28\",\"Mensajes de WhatsApp · Barbería El Navajero\",\"Mensajes de WhatsApp · Peluquería Lúa\",\"Mensajes de WhatsApp · Peluquería Nieves Sanz\",\"Mensajes de WhatsApp · Studio Rizos\",\"Uso de IA (Claude Haiku 5.5) · Barbería El Navajero\",\"Uso de IA (Claude Haiku 5.5) · Peluquería Lúa\",\"Uso de IA (Claude Haiku 5.5) · Peluquería Nieves Sanz\",\"Uso de IA (Claude Haiku 5.5) · Studio Rizos\",\"2026-12-05\",\"2025-11-11\",\"17:00\",\"Visita\",\"Seguimiento\",\"Pide que le llamemos la semana que viene.\",\"2025-11-17\",\"11:00\",\"2025-11-25\",\"18:30\",\"Reunión\",\"Resolvemos dudas sobre el precio y los plazos.\",\"2025-11-26\",\"16:30\",\"Llamada\",\"Cliente conseguido\",\"Contrata la atención al cliente básica (chatbot de WhatsApp).\",\"11:30\",\"09:30\",\"Instalaciones Chispa\",\"No interesado\",\"Prefiere seguir con la agenda en papel.\",\"12:30\",\"Interesado, pide presupuesto por escrito.\",\"Tinta Charra Tattoo\",\"Quiere consultarlo con su socio.\",\"18:00\",\"17:30\",\"2026-01-07\",\"13:00\",\"Está pensando en traspasar el negocio.\",\"10:30\",\"Barbería Don Blas\",\"Le enseñamos la demo; quiere verla funcionando en otro negocio.\",\"Contrata la automatización de finanzas.\",\"2026-01-16\",\"10:00\",\"Guau Spa\",\"2026-01-21\",\"12:00\",\"Contrata el pack completo avanzado.\",\"2026-01-23\",\"Le parece caro para su volumen.\",\"2026-01-26\",\"Veterinaria Los Pinos\",\"No quiere que una IA hable con sus clientes.\",\"2026-01-30\",\"2026-02-03\",\"Contrata el pack completo básico.\",\"Peluquería Canina Trufa\",\"09:00\",\"2026-02-11\",\"2026-02-20\",\"2026-02-25\",\"16:00\",\"Fisio Puente Romano\",\"Fisio Activa Garrido\",\"Lo lleva todo una gestoría y no ve la necesidad.\",\"Contrata la atención al cliente avanzada (chatbot e IA que coge las llamadas).\",\"2026-03-26\",\"2026-04-03\",\"2026-04-06\",\"Uñas Mimosa\",\"2026-04-16\",\"Ya tenía finanzas; añade la atención al cliente básica (chatbot de WhatsApp).\",\"2026-04-20\",\"Clínica Veterinaria Rebeco\",\"2026-04-21\",\"2026-04-23\",\"2026-05-07\",\"Barbería Vieja Escuela\",\"2026-05-18\",\"2026-05-19\",\"2026-05-20\",\"2026-05-21\",\"2026-06-08\",\"2026-06-09\",\"2026-06-22\",\"Dice que no le compensa; se da de baja.\",\"2026-06-23\",\"Estética Lavanda\",\"Gabinete Calma\",\"Ya usa Booksy para las citas y no quiere cambiar.\",\"2026-07-22\",\"2026-07-27\",\"Peluquería Raíz\",\"2026-08-14\",\"2026-08-17\",\"2026-08-18\",\"2026-08-19\",\"2026-08-24\",\"Corte & Color Tormes\",\"Clínica Dental Sonrisa Charra\",\"2026-09-03\",\"2026-09-08\",\"2026-09-09\",\"2026-09-14\",\"2026-09-22\",\"Se va con otra empresa más barata; baja a final de mes.\",\"2026-10-06\",\"Academia Pupitre\",\"2026-10-08\",\"2026-10-13\",\"Óptica Lince\",\"2026-10-14\",\"2026-10-16\",\"Barber Club Charro\",\"2026-10-21\",\"2026-10-27\",\"2026-11-03\",\"Salón Ébano\",\"Dental Vega\",\"2026-11-11\",\"2026-11-13\",\"Psicología Laura Cid\",\"2026-11-20\",\"Cierra el negocio a final de mes; se da de baja.\",\"Óptica Mirador\",\"2026-11-23\",\"Clínica del Pie Vidal\",\"2026-11-26\",\"No paga las cuotas desde hace meses; se da de baja.\",\"2026-12-03\",\"Academia Nota Alta\",\"2026-12-18\",\"Personal Trainer Lucía\",\"Pendiente\",\"Primera visita: presentar los servicios y enseñar la demo.\",\"2026-12-21\",\"Peluquería Marta Ríos\",\"Podología Paso Firme\",\"2026-12-23\",\"Pilates Núcleo\",\"Osteopatía y masajes\",\"Alta\",\"Electricidad\",\"Fisioterapia\",\"Cerrajería\",\"Fontanería\",\"Psicología\",\"Autoescuela\",\"Logopedia\",\"Entrenamiento personal\",\"Nutrición\",\"Barbería\",\"Academia\",\"Taller\",\"Fotografía\",\"Uñas\",\"Peluquería\",\"Podología\",\"Estética\",\"Veterinaria\",\"Óptica\",\"\",\"Pilates\",\"Yoga\",\"Baja\",\"Fallido\",\"Dental\",\"Peluquería canina\",\"Tatuajes\"],\"f\":[[0,1,2,3,4,500,21,5,1],[6,7,8,3,4,500,21,9,1],[10,11,2,12,13,60,21,14,1],[10,15,8,12,13,60,21,14,1],[16,17,18,19,4,500,21,20,1],[21,22,18,23,13,50,21,24,1],[21,25,2,12,13,60,21,24,1],[21,26,8,12,13,60,21,24,1],[27,28,29,30,4,950,21,31,1],[32,33,34,19,4,500,21,35,1],[36,37,38,39,4,850,21,40,1],[41,42,34,23,13,50,21,43,1],[41,44,18,23,13,50,21,43,1],[41,45,29,46,13,129,21,43,1],[41,47,38,48,13,95,21,43,1],[41,49,2,12,13,60,21,43,1],[41,50,8,12,13,60,21,43,1],[51,52,53,3,4,500,21,54,1],[55,56,57,30,4,950,21,58,1],[59,60,61,19,4,500,21,62,1],[40,63,64,3,4,500,21,65,1],[66,67,68,69,4,650,21,70,1],[54,71,53,12,13,60,21,72,1],[54,73,34,23,13,50,21,72,1],[54,74,18,23,13,50,21,72,1],[54,75,29,46,13,129,21,72,1],[54,76,57,46,13,129,21,72,1],[54,77,61,23,13,50,21,72,1],[54,78,38,48,13,95,21,72,1],[54,79,2,12,13,60,21,72,1],[54,80,64,12,13,60,21,72,1],[54,81,68,82,13,99,21,72,1],[54,83,8,12,13,60,21,72,1],[84,85,86,39,4,850,21,87,1],[88,89,90,19,4,500,21,91,1],[92,93,18,3,4,500,21,94,1],[72,95,86,48,13,95,21,96,1],[72,97,90,23,13,50,21,96,1],[72,98,53,12,13,60,21,96,1],[72,99,100,19,4,500,21,96,1],[72,101,34,23,13,50,21,96,1],[72,102,18,23,13,50,21,96,1],[72,103,18,12,13,60,21,96,1],[72,104,29,46,13,129,21,96,1],[72,105,57,46,13,129,21,96,1],[72,106,61,23,13,50,21,96,1],[72,107,38,48,13,95,21,96,1],[72,108,2,12,13,60,21,96,1],[72,109,64,12,13,60,21,96,1],[72,110,68,82,13,99,21,96,1],[72,111,8,12,13,60,21,96,1],[112,113,114,69,4,650,21,115,1],[116,117,118,30,4,950,21,119,1],[120,121,122,39,4,850,21,123,1],[124,125,126,39,4,850,21,127,1],[128,129,130,39,4,850,21,131,1],[132,133,86,48,13,95,21,134,1],[132,135,90,23,13,50,21,134,1],[132,136,122,48,13,95,21,134,1],[132,137,53,12,13,60,21,134,1],[132,138,126,48,13,95,21,134,1],[132,139,100,23,13,50,21,134,1],[132,140,34,23,13,50,21,134,1],[132,141,18,23,13,50,21,134,1],[132,142,18,12,13,60,21,134,1],[132,143,29,46,13,129,21,134,1],[132,144,57,46,13,129,21,134,1],[132,145,61,23,13,50,21,134,1],[132,146,118,46,13,129,21,134,1],[132,147,38,48,13,95,21,134,1],[132,148,149,39,4,850,21,134,1],[132,150,114,82,13,99,21,134,1],[132,151,2,12,13,60,21,134,1],[132,152,64,12,13,60,21,134,1],[132,153,68,82,13,99,21,134,1],[132,154,130,48,13,95,21,134,1],[132,155,8,12,13,60,21,134,1],[156,157,158,19,4,500,21,159,1],[160,161,162,69,4,650,21,163,1],[164,165,34,3,4,500,21,166,1],[167,168,169,39,4,850,21,170,1],[171,172,173,19,4,500,21,174,1],[134,175,86,48,13,95,21,176,1],[134,177,90,23,13,50,21,176,1],[134,178,122,48,13,95,21,176,1],[134,179,53,12,13,60,21,176,1],[134,180,126,48,13,95,21,176,1],[134,181,100,23,13,50,21,176,1],[134,182,34,23,13,50,21,176,1],[134,183,34,12,13,60,21,176,1],[134,184,18,23,13,50,21,176,1],[134,185,18,12,13,60,21,176,1],[134,186,173,23,13,50,21,176,1],[134,187,29,46,13,129,21,176,1],[134,188,57,46,13,129,21,176,1],[134,189,61,23,13,50,21,176,1],[134,190,162,82,13,99,21,176,1],[134,191,118,46,13,129,21,176,1],[134,192,38,48,13,95,21,176,1],[134,193,169,48,13,95,21,176,1],[134,194,149,48,13,95,21,176,1],[134,195,114,82,13,99,21,176,1],[134,196,2,12,13,60,21,176,1],[134,197,64,12,13,60,21,176,1],[134,198,68,82,13,99,21,176,1],[134,199,158,23,13,50,21,176,1],[134,200,130,48,13,95,21,176,1],[201,202,203,30,4,950,21,204,1],[205,206,207,3,4,500,21,208,1],[209,210,211,3,4,500,21,212,1],[213,214,86,48,13,95,21,215,1],[213,216,90,23,13,50,21,215,1],[213,217,207,12,13,60,21,215,1],[213,218,122,48,13,95,21,215,1],[213,219,53,12,13,60,21,215,1],[213,220,126,48,13,95,21,215,1],[213,221,100,23,13,50,21,215,1],[213,222,34,23,13,50,21,215,1],[213,223,34,12,13,60,21,215,1],[213,224,18,23,13,50,21,215,1],[213,225,18,12,13,60,21,215,1],[213,226,173,23,13,50,21,215,1],[213,227,29,46,13,129,21,215,1],[213,228,57,46,13,129,21,215,1],[213,229,61,23,13,50,21,215,1],[213,230,162,82,13,99,21,215,1],[213,231,118,46,13,129,21,215,1],[213,232,38,48,13,95,21,215,1],[213,233,169,48,13,95,21,215,1],[213,234,149,48,13,95,21,215,1],[213,235,114,82,13,99,21,215,1],[213,236,2,12,13,60,21,215,1],[213,237,64,12,13,60,21,215,1],[213,238,203,46,13,129,21,215,1],[213,239,68,82,13,99,21,215,1],[213,240,158,23,13,50,21,215,1],[213,241,130,48,13,95,21,215,1],[213,242,211,12,13,60,21,215,1],[243,244,245,3,4,500,21,246,1],[247,248,249,3,4,500,21,250,0],[251,252,86,48,13,95,21,253,0],[251,254,90,23,13,50,21,253,1],[251,255,207,12,13,60,21,253,1],[251,256,122,48,13,95,21,253,1],[251,257,53,12,13,60,21,253,1],[251,258,126,48,13,95,21,253,1],[251,259,245,12,13,60,21,253,1],[251,260,100,23,13,50,21,253,1],[251,261,34,23,13,50,21,253,1],[251,262,34,12,13,60,21,253,1],[251,263,18,23,13,50,21,253,1],[251,264,18,12,13,60,21,253,1],[251,265,173,23,13,50,21,253,1],[251,266,29,46,13,129,21,253,1],[251,267,57,46,13,129,21,253,1],[251,268,61,23,13,50,21,253,1],[251,269,162,82,13,99,21,253,1],[251,270,118,46,13,129,21,253,1],[251,271,38,48,13,95,21,253,1],[251,272,169,48,13,95,21,253,1],[251,273,149,48,13,95,21,253,1],[251,274,114,82,13,99,21,253,1],[251,275,2,12,13,60,21,253,1],[251,276,249,12,13,60,21,253,1],[251,277,64,12,13,60,21,253,1],[251,278,203,46,13,129,21,253,1],[251,279,68,82,13,99,21,253,1],[251,280,158,23,13,50,21,253,1],[251,281,130,48,13,95,21,253,1],[251,282,211,12,13,60,21,253,1],[283,284,285,3,4,500,21,286,1],[287,288,289,39,4,850,21,290,1],[291,292,293,39,4,850,21,294,1],[295,296,297,39,4,850,21,298,1],[299,300,301,19,4,500,21,302,1],[253,303,86,48,13,95,21,304,0],[253,305,285,12,13,60,21,304,1],[253,306,90,23,13,50,21,304,1],[253,307,207,12,13,60,21,304,1],[253,308,122,48,13,95,21,304,1],[253,309,126,48,13,95,21,304,1],[253,310,245,12,13,60,21,304,1],[253,311,100,23,13,50,21,304,0],[253,312,34,23,13,50,21,304,1],[253,313,34,12,13,60,21,304,1],[253,314,18,23,13,50,21,304,1],[253,315,18,12,13,60,21,304,1],[253,316,297,48,13,95,21,304,1],[253,317,301,23,13,50,21,304,1],[253,318,173,23,13,50,21,304,1],[253,319,29,46,13,129,21,304,1],[253,320,57,46,13,129,21,304,1],[253,321,61,23,13,50,21,304,1],[253,322,162,82,13,99,21,304,1],[253,323,293,48,13,95,21,304,1],[253,324,118,46,13,129,21,304,1],[253,325,38,48,13,95,21,304,1],[253,326,169,48,13,95,21,304,1],[253,327,149,48,13,95,21,304,1],[253,328,114,82,13,99,21,304,1],[253,329,2,12,13,60,21,304,1],[253,330,249,12,13,60,21,304,1],[253,331,64,12,13,60,21,304,1],[253,332,203,46,13,129,21,304,1],[253,333,68,82,13,99,21,304,1],[253,334,289,48,13,95,21,304,1],[253,335,158,23,13,50,21,304,1],[253,336,130,48,13,95,21,304,1],[253,337,211,12,13,60,21,304,1],[338,339,340,3,4,500,21,341,1],[342,343,344,3,4,500,21,345,1],[346,347,348,39,4,850,21,349,1],[350,351,352,39,4,850,21,353,1],[354,355,86,48,13,95,21,356,0],[354,357,285,12,13,60,21,356,1],[354,358,90,23,13,50,21,356,1],[354,359,344,12,13,60,21,356,1],[354,360,207,12,13,60,21,356,1],[354,361,122,48,13,95,21,356,1],[354,362,126,48,13,95,21,356,1],[354,363,245,12,13,60,21,356,1],[354,364,100,23,13,50,21,356,0],[354,365,34,23,13,50,21,356,1],[354,366,34,12,13,60,21,356,1],[354,367,18,23,13,50,21,356,1],[354,368,18,12,13,60,21,356,1],[354,369,297,48,13,95,21,356,1],[354,370,301,23,13,50,21,356,1],[354,371,173,23,13,50,21,356,1],[354,372,29,46,13,129,21,356,1],[354,373,57,46,13,129,21,356,1],[354,374,61,23,13,50,21,356,1],[354,375,162,82,13,99,21,356,1],[354,376,293,48,13,95,21,356,1],[354,377,118,46,13,129,21,356,1],[354,378,38,48,13,95,21,356,1],[354,379,169,48,13,95,21,356,1],[354,380,149,48,13,95,21,356,1],[354,381,114,82,13,99,21,356,1],[354,382,2,12,13,60,21,356,1],[354,383,249,12,13,60,21,356,1],[354,384,340,12,13,60,21,356,1],[354,385,348,48,13,95,21,356,1],[354,386,64,12,13,60,21,356,1],[354,387,203,46,13,129,21,356,1],[354,388,68,82,13,99,21,356,1],[354,389,289,48,13,95,21,356,1],[354,390,352,48,13,95,21,356,1],[354,391,158,23,13,50,21,356,1],[354,392,130,48,13,95,21,356,1],[354,393,211,12,13,60,21,356,1],[394,395,396,39,4,850,21,397,1],[394,398,399,30,4,950,21,397,1],[400,401,402,19,4,500,21,403,1],[404,405,406,39,4,850,21,407,1],[404,408,409,69,4,650,21,407,1],[410,411,412,39,4,850,21,413,1],[353,414,415,69,4,650,21,416,1],[417,418,419,19,4,500,21,420,1],[356,421,285,12,13,60,21,422,1],[356,423,90,23,13,50,21,422,0],[356,424,344,12,13,60,21,422,0],[356,425,207,12,13,60,21,422,1],[356,426,122,48,13,95,21,422,0],[356,427,126,48,13,95,21,422,1],[356,428,245,12,13,60,21,422,0],[356,429,100,23,13,50,21,422,0],[356,430,34,23,13,50,21,422,0],[356,431,34,12,13,60,21,422,1],[356,432,412,48,13,95,21,422,0],[356,433,18,23,13,50,21,422,1],[356,434,18,12,13,60,21,422,1],[356,435,297,48,13,95,21,422,0],[356,436,396,48,13,95,21,422,1],[356,437,301,23,13,50,21,422,0],[356,438,406,48,13,95,21,422,0],[356,439,173,23,13,50,21,422,1],[356,440,29,46,13,129,21,422,0],[356,441,399,46,13,129,21,422,1],[356,442,57,46,13,129,21,422,0],[356,443,409,82,13,99,21,422,1],[356,444,61,23,13,50,21,422,0],[356,445,162,82,13,99,21,422,1],[356,446,293,48,13,95,21,422,0],[356,447,118,46,13,129,21,422,1],[356,448,38,48,13,95,21,422,0],[356,449,169,48,13,95,21,422,1],[356,450,419,23,13,50,21,422,0],[356,451,149,48,13,95,21,422,0],[356,452,114,82,13,99,21,422,0],[356,453,2,12,13,60,21,422,1],[356,454,249,12,13,60,21,422,0],[356,455,340,12,13,60,21,422,1],[356,456,348,48,13,95,21,422,0],[356,457,203,46,13,129,21,422,0],[356,458,68,82,13,99,21,422,0],[356,459,289,48,13,95,21,422,1],[356,460,352,48,13,95,21,422,0],[356,461,158,23,13,50,21,422,0],[356,462,415,82,13,99,21,422,0],[356,463,402,23,13,50,21,422,1],[356,464,130,48,13,95,21,422,1],[356,465,211,12,13,60,21,422,1],[466,467,468,39,4,850,21,469,1]],\"g\":[[470,471,472,473,7,0,0],[474,475,476,473,18,0,0],[474,477,478,479,825.62,21,0],[480,481,482,483,45,21,0],[484,485,486,487,59.88,0,0],[488,489,490,491,60,21,0],[492,485,493,494,6.49,0,0],[492,485,495,494,6.49,0,0],[496,497,498,499,14.88,21,0],[500,501,502,503,49.51,21,0],[504,505,506,505,80.04,0,0],[10,471,472,473,7,0,0],[507,475,476,473,18,0,0],[508,489,490,491,60,21,0],[509,510,511,512,186,0,0],[513,485,514,494,6.49,0,0],[513,485,493,494,6.49,0,0],[513,485,495,494,6.49,0,0],[515,497,498,499,14.88,21,0],[516,517,502,503,42.55,21,0],[9,518,519,483,80,0,0],[520,505,506,505,80.04,0,0],[520,518,521,522,2.49,0,0],[520,518,523,522,2.49,0,0],[520,475,524,525,1,0,0],[520,475,526,525,1,0,0],[21,471,472,473,7,0,0],[527,475,476,473,18,0,0],[528,489,490,491,60,21,0],[529,485,530,494,6.49,0,0],[529,485,514,494,6.49,0,0],[529,485,531,494,6.49,0,0],[529,485,532,494,6.49,0,0],[529,485,493,494,6.49,0,0],[529,485,495,494,6.49,0,0],[529,533,534,535,5,0,0],[536,497,498,499,14.88,21,0],[537,518,519,483,80,0,0],[538,501,502,503,43.26,21,0],[539,505,506,505,80.04,0,0],[540,518,541,522,0.1,0,0],[540,518,521,522,2.49,0,0],[540,518,523,522,2.49,0,0],[540,475,542,525,0.1,0,0],[540,475,524,525,1,0,0],[540,475,526,525,1,0,0],[41,471,472,473,7,0,0],[51,475,476,473,18,0,0],[543,489,490,491,60,21,0],[544,485,545,494,6.49,0,0],[544,485,530,494,6.49,0,0],[544,485,514,494,6.49,0,0],[544,485,531,494,6.49,0,0],[544,485,546,494,6.49,0,0],[544,485,547,494,6.49,0,0],[544,485,532,494,6.49,0,0],[544,485,493,494,6.49,0,0],[544,485,548,494,6.49,0,0],[544,485,549,494,6.49,0,0],[544,485,495,494,6.49,0,0],[544,533,534,535,5,0,0],[544,533,550,535,5,0,0],[544,533,551,535,5,0,0],[552,497,498,499,14.88,21,0],[553,518,519,483,80,0,0],[554,517,502,503,44.07,21,0],[555,505,506,505,80.04,0,0],[556,557,558,559,30,0,0],[556,518,560,522,0.1,0,0],[556,518,541,522,0.1,0,0],[556,518,561,522,3.59,0,0],[556,518,562,522,2.59,0,0],[556,518,521,522,2.49,0,0],[556,518,523,522,2.49,0,0],[556,475,563,525,0.1,0,0],[556,475,542,525,0.1,0,0],[556,475,564,525,1.1,0,0],[556,475,565,525,1.1,0,0],[556,475,524,525,1,0,0],[556,475,526,525,1,0,0],[54,471,472,473,7,0,0],[566,475,476,473,18,0,0],[567,489,490,491,60,21,0],[568,485,569,494,6.49,0,0],[568,485,570,494,6.49,0,0],[568,485,545,494,6.49,0,0],[568,485,530,494,6.49,0,0],[568,485,514,494,6.49,0,0],[568,485,531,494,6.49,0,0],[568,485,546,494,6.49,0,0],[568,485,547,494,6.49,0,0],[568,485,532,494,6.49,0,0],[568,485,493,494,6.49,0,0],[568,485,548,494,6.49,0,0],[568,485,549,494,6.49,0,0],[568,485,495,494,6.49,0,0],[568,533,534,535,5,0,0],[568,533,550,535,5,0,0],[568,533,551,535,5,0,0],[62,497,498,499,14.88,21,0],[571,518,519,483,80,0,0],[70,572,502,503,39.85,21,0],[573,505,506,505,80.04,0,0],[573,557,558,559,30,0,0],[573,557,574,559,30,0,0],[573,557,575,559,30,0,0],[573,518,576,522,2.49,0,0],[573,518,560,522,0.1,0,0],[573,518,541,522,0.1,0,0],[573,518,561,522,3.59,0,0],[573,518,577,522,3.59,0,0],[573,518,578,522,0.1,0,0],[573,518,562,522,2.59,0,0],[573,518,521,522,2.49,0,0],[573,518,579,522,2.49,0,0],[573,518,580,522,3.49,0,0],[573,518,523,522,2.49,0,0],[573,475,581,525,1,0,0],[573,475,563,525,0.1,0,0],[573,475,542,525,0.1,0,0],[573,475,564,525,1.1,0,0],[573,475,582,525,1.1,0,0],[573,475,583,525,0.1,0,0],[573,475,565,525,1.1,0,0],[573,475,524,525,1,0,0],[573,475,584,525,1,0,0],[573,475,585,525,1,0,0],[573,475,526,525,1,0,0],[72,471,472,473,7,0,0],[586,475,476,473,18,0,0],[116,489,490,491,60,21,0],[587,485,569,494,6.49,0,0],[587,485,570,494,6.49,0,0],[587,485,588,494,6.49,0,0],[587,485,545,494,6.49,0,0],[587,485,589,494,6.49,0,0],[587,485,590,494,6.49,0,0],[587,485,530,494,6.49,0,0],[587,485,514,494,6.49,0,0],[587,485,531,494,6.49,0,0],[587,485,546,494,6.49,0,0],[587,485,547,494,6.49,0,0],[587,485,591,494,6.49,0,0],[587,485,532,494,6.49,0,0],[587,485,592,494,6.49,0,0],[587,485,493,494,6.49,0,0],[587,485,548,494,6.49,0,0],[587,485,549,494,6.49,0,0],[587,485,593,494,6.49,0,0],[587,485,495,494,6.49,0,0],[587,533,534,535,5,0,0],[587,533,550,535,5,0,0],[587,533,594,535,5,0,0],[587,533,595,535,5,0,0],[587,533,551,535,5,0,0],[596,497,498,499,14.88,21,0],[597,518,519,483,80,0,0],[120,501,502,503,35.83,21,0],[124,505,506,505,80.04,0,0],[124,557,558,559,30,0,0],[124,557,574,559,30,0,0],[124,557,575,559,30,0,0],[124,518,598,522,2.59,0,0],[124,518,599,522,0.1,0,0],[124,518,576,522,2.49,0,0],[124,518,560,522,0.1,0,0],[124,518,541,522,2.59,0,0],[124,518,561,522,3.59,0,0],[124,518,577,522,3.59,0,0],[124,518,578,522,0.1,0,0],[124,518,562,522,2.59,0,0],[124,518,521,522,2.49,0,0],[124,518,579,522,2.49,0,0],[124,518,580,522,3.49,0,0],[124,518,523,522,2.49,0,0],[124,475,600,525,1.1,0,0],[124,475,601,525,0.1,0,0],[124,475,581,525,1,0,0],[124,475,563,525,0.1,0,0],[124,475,542,525,1.1,0,0],[124,475,564,525,1.1,0,0],[124,475,582,525,1.1,0,0],[124,475,583,525,0.1,0,0],[124,475,565,525,1.1,0,0],[124,475,524,525,1,0,0],[124,475,584,525,1,0,0],[124,475,585,525,1,0,0],[124,475,526,525,1,0,0],[132,471,472,473,7,0,0],[156,475,476,473,18,0,0],[602,489,490,491,60,21,0],[603,485,569,494,6.49,0,0],[603,485,570,494,6.49,0,0],[603,485,588,494,6.49,0,0],[603,485,545,494,6.49,0,0],[603,485,589,494,6.49,0,0],[603,485,590,494,6.49,0,0],[603,485,530,494,6.49,0,0],[603,485,514,494,6.49,0,0],[603,485,604,494,6.49,0,0],[603,485,531,494,6.49,0,0],[603,485,546,494,6.49,0,0],[603,485,547,494,6.49,0,0],[603,485,605,494,6.49,0,0],[603,485,591,494,6.49,0,0],[603,485,532,494,6.49,0,0],[603,485,606,494,6.49,0,0],[603,485,607,494,6.49,0,0],[603,485,592,494,6.49,0,0],[603,485,493,494,6.49,0,0],[603,485,548,494,6.49,0,0],[603,485,549,494,6.49,0,0],[603,485,608,494,6.49,0,0],[603,485,593,494,6.49,0,0],[603,485,495,494,6.49,0,0],[603,533,534,535,5,0,0],[603,533,550,535,5,0,0],[603,533,609,535,5,0,0],[603,533,594,535,5,0,0],[603,533,595,535,5,0,0],[603,533,551,535,5,0,0],[164,497,498,499,14.88,21,0],[610,518,519,483,80,0,0],[611,501,502,503,29.93,21,0],[612,505,506,505,80.04,0,0],[131,557,558,559,30,0,0],[131,557,574,559,30,0,0],[131,557,613,559,30,0,0],[131,557,614,559,30,0,0],[131,557,575,559,30,0,0],[131,518,598,522,2.59,0,0],[131,518,599,522,0.1,0,0],[131,518,615,522,2.59,0,0],[131,518,576,522,2.49,0,0],[131,518,616,522,2.59,0,0],[131,518,617,522,0.1,0,0],[131,518,560,522,0.1,0,0],[131,518,541,522,2.59,0,0],[131,518,561,522,3.59,0,0],[131,518,577,522,3.59,0,0],[131,518,578,522,0.1,0,0],[131,518,618,522,3.59,0,0],[131,518,562,522,2.59,0,0],[131,518,619,522,3.49,0,0],[131,518,521,522,2.49,0,0],[131,518,579,522,2.49,0,0],[131,518,580,522,3.49,0,0],[131,518,620,522,2.59,0,0],[131,518,523,522,2.49,0,0],[131,475,600,525,1.1,0,0],[131,475,601,525,0.1,0,0],[131,475,621,525,1.1,0,0],[131,475,581,525,1,0,0],[131,475,622,525,1.1,0,0],[131,475,623,525,0.1,0,0],[131,475,563,525,0.1,0,0],[131,475,542,525,1.1,0,0],[131,475,564,525,1.1,0,0],[131,475,582,525,1.1,0,0],[131,475,583,525,0.1,0,0],[131,475,624,525,1.1,0,0],[131,475,565,525,1.1,0,0],[131,475,625,525,1,0,0],[131,475,524,525,1,0,0],[131,475,584,525,1,0,0],[131,475,585,525,1,0,0],[131,475,626,525,1.1,0,0],[131,475,526,525,1,0,0],[134,471,472,473,7,0,0],[159,475,476,473,18,0,0],[627,489,490,491,60,21,0],[628,485,569,494,6.49,0,0],[628,485,570,494,6.49,0,0],[628,485,629,494,6.49,0,0],[628,485,588,494,6.49,0,0],[628,485,545,494,6.49,0,0],[628,485,589,494,6.49,0,0],[628,485,590,494,6.49,0,0],[628,485,530,494,6.49,0,0],[628,485,514,494,6.49,0,0],[628,485,604,494,6.49,0,0],[628,485,531,494,6.49,0,0],[628,485,546,494,6.49,0,0],[628,485,547,494,6.49,0,0],[628,485,605,494,6.49,0,0],[628,485,591,494,6.49,0,0],[628,485,532,494,6.49,0,0],[628,485,606,494,6.49,0,0],[628,485,607,494,6.49,0,0],[628,485,592,494,6.49,0,0],[628,485,493,494,6.49,0,0],[628,485,548,494,6.49,0,0],[628,485,630,494,6.49,0,0],[628,485,549,494,6.49,0,0],[628,485,608,494,6.49,0,0],[628,485,593,494,6.49,0,0],[628,485,631,494,6.49,0,0],[628,533,534,535,5,0,0],[628,533,550,535,5,0,0],[628,533,609,535,5,0,0],[628,533,594,535,5,0,0],[628,533,595,535,5,0,0],[628,533,632,535,5,0,0],[628,533,551,535,5,0,0],[166,497,498,499,14.88,21,0],[633,572,502,503,59.3,21,0],[634,505,506,505,80.04,0,0],[634,557,558,559,30,0,0],[634,557,574,559,30,0,0],[634,557,635,559,30,0,0],[634,557,613,559,30,0,0],[634,557,614,559,30,0,0],[634,557,575,559,30,0,0],[634,518,598,522,2.59,0,0],[634,518,599,522,0.1,0,0],[634,518,615,522,2.59,0,0],[634,518,576,522,2.49,0,0],[634,518,616,522,2.59,0,0],[634,518,617,522,0.1,0,0],[634,518,560,522,2.59,0,0],[634,518,541,522,2.59,0,0],[634,518,636,522,0.1,0,0],[634,518,561,522,3.59,0,0],[634,518,577,522,3.59,0,0],[634,518,578,522,0.1,0,0],[634,518,637,522,3.49,0,0],[634,518,618,522,3.59,0,0],[634,518,562,522,2.59,0,0],[634,518,638,522,2.59,0,0],[634,518,639,522,2.59,0,0],[634,518,619,522,3.49,0,0],[634,518,521,522,2.49,0,0],[634,518,579,522,2.49,0,0],[634,518,580,522,3.49,0,0],[634,518,640,522,0.1,0,0],[634,518,620,522,2.59,0,0],[634,475,600,525,1.1,0,0],[634,475,601,525,0.1,0,0],[634,475,621,525,1.1,0,0],[634,475,581,525,1,0,0],[634,475,622,525,1.1,0,0],[634,475,623,525,0.1,0,0],[634,475,563,525,1.1,0,0],[634,475,542,525,1.1,0,0],[634,475,641,525,0.1,0,0],[634,475,564,525,1.1,0,0],[634,475,582,525,1.1,0,0],[634,475,583,525,0.1,0,0],[634,475,642,525,1,0,0],[634,475,624,525,1.1,0,0],[634,475,565,525,1.1,0,0],[634,475,643,525,1.1,0,0],[634,475,644,525,1.1,0,0],[634,475,625,525,1,0,0],[634,475,524,525,1,0,0],[634,475,584,525,1,0,0],[634,475,585,525,1,0,0],[634,475,645,525,0.1,0,0],[634,475,626,525,1.1,0,0],[213,471,472,473,7,0,0],[646,475,476,473,18,0,0],[204,489,490,491,60,21,0],[647,485,569,494,6.49,0,0],[647,485,570,494,6.49,0,0],[647,485,629,494,6.49,0,0],[647,485,588,494,6.49,0,0],[647,485,545,494,6.49,0,0],[647,485,589,494,6.49,0,0],[647,485,648,494,6.49,0,0],[647,485,590,494,6.49,0,0],[647,485,530,494,6.49,0,0],[647,485,514,494,6.49,0,0],[647,485,604,494,6.49,0,0],[647,485,531,494,6.49,0,0],[647,485,546,494,6.49,0,0],[647,485,547,494,6.49,0,0],[647,485,605,494,6.49,0,0],[647,485,591,494,6.49,0,0],[647,485,532,494,6.49,0,0],[647,485,606,494,6.49,0,0],[647,485,607,494,6.49,0,0],[647,485,592,494,6.49,0,0],[647,485,493,494,6.49,0,0],[647,485,649,494,6.49,0,0],[647,485,548,494,6.49,0,0],[647,485,630,494,6.49,0,0],[647,485,549,494,6.49,0,0],[647,485,608,494,6.49,0,0],[647,485,593,494,6.49,0,0],[647,485,631,494,6.49,0,0],[647,501,502,503,54.83,21,0],[647,533,534,535,5,0,0],[647,533,550,535,5,0,0],[647,533,609,535,5,0,0],[647,533,594,535,5,0,0],[647,533,595,535,5,0,0],[647,533,632,535,5,0,0],[647,533,551,535,5,0,0],[650,497,498,499,14.88,21,0],[247,505,506,505,80.04,0,0],[247,557,558,559,30,0,0],[247,557,574,559,30,0,0],[247,557,635,559,30,0,0],[247,557,613,559,30,0,0],[247,557,614,559,30,0,0],[247,557,651,559,30,0,0],[247,557,575,559,30,0,0],[247,518,598,522,2.59,0,0],[247,518,599,522,0.1,0,0],[247,518,652,522,2.49,0,0],[247,518,615,522,2.59,0,0],[247,518,576,522,2.49,0,0],[247,518,616,522,2.59,0,0],[247,518,617,522,0.1,0,0],[247,518,560,522,2.59,0,0],[247,518,541,522,2.59,0,0],[247,518,636,522,0.1,0,0],[247,518,561,522,3.59,0,0],[247,518,577,522,3.59,0,0],[247,518,578,522,0.1,0,0],[247,518,637,522,3.49,0,0],[247,518,618,522,3.59,0,0],[247,518,562,522,2.59,0,0],[247,518,638,522,2.59,0,0],[247,518,639,522,2.59,0,0],[247,518,619,522,3.49,0,0],[247,518,521,522,2.49,0,0],[247,518,579,522,2.49,0,0],[247,518,653,522,3.59,0,0],[247,518,580,522,3.49,0,0],[247,518,640,522,0.1,0,0],[247,518,620,522,2.59,0,0],[247,518,654,522,2.49,0,0],[247,475,600,525,1.1,0,0],[247,475,601,525,0.1,0,0],[247,475,655,525,1,0,0],[247,475,621,525,1.1,0,0],[247,475,581,525,1,0,0],[247,475,622,525,1.1,0,0],[247,475,623,525,0.1,0,0],[247,475,563,525,1.1,0,0],[247,475,542,525,1.1,0,0],[247,475,641,525,0.1,0,0],[247,475,564,525,1.1,0,0],[247,475,582,525,1.1,0,0],[247,475,583,525,0.1,0,0],[247,475,642,525,1,0,0],[247,475,624,525,1.1,0,0],[247,475,565,525,1.1,0,0],[247,475,643,525,1.1,0,0],[247,475,644,525,1.1,0,0],[247,475,625,525,1,0,0],[247,475,524,525,1,0,0],[247,475,584,525,1,0,0],[247,475,656,525,1.1,0,0],[247,475,585,525,1,0,0],[247,475,645,525,0.1,0,0],[247,475,626,525,1.1,0,0],[247,475,657,525,1,0,0],[251,471,472,473,7,0,0],[246,475,476,473,18,0,0],[658,489,490,491,60,21,0],[287,485,569,494,6.49,0,0],[287,485,659,494,6.49,0,0],[287,485,570,494,6.49,0,0],[287,485,629,494,6.49,0,0],[287,485,588,494,6.49,0,0],[287,485,545,494,6.49,0,0],[287,485,589,494,6.49,0,0],[287,485,648,494,6.49,0,0],[287,485,590,494,6.49,0,0],[287,485,530,494,6.49,0,0],[287,485,514,494,6.49,0,0],[287,485,660,494,6.49,0,0],[287,485,661,494,6.49,0,0],[287,485,604,494,6.49,0,0],[287,485,531,494,6.49,0,0],[287,485,546,494,6.49,0,0],[287,485,547,494,6.49,0,0],[287,485,605,494,6.49,0,0],[287,485,662,494,6.49,0,0],[287,485,591,494,6.49,0,0],[287,485,532,494,6.49,0,0],[287,485,606,494,6.49,0,0],[287,485,607,494,6.49,0,0],[287,485,592,494,6.49,0,0],[287,485,493,494,6.49,0,0],[287,485,649,494,6.49,0,0],[287,485,548,494,6.49,0,0],[287,485,630,494,6.49,0,0],[287,485,549,494,6.49,0,0],[287,485,663,494,6.49,0,0],[287,485,608,494,6.49,0,0],[287,485,593,494,6.49,0,0],[287,485,631,494,6.49,0,0],[287,533,534,535,5,0,0],[287,533,550,535,5,0,0],[287,533,609,535,5,0,0],[287,533,594,535,5,0,0],[287,533,595,535,5,0,0],[287,533,632,535,5,0,0],[287,533,551,535,5,0,0],[664,497,498,499,14.88,21,0],[665,518,519,483,120,0,0],[665,572,502,503,29.25,21,0],[299,505,506,505,80.04,0,0],[299,557,558,559,30,0,0],[299,557,574,559,30,0,0],[299,557,635,559,30,0,0],[299,557,613,559,30,0,0],[299,557,614,559,30,0,0],[299,557,651,559,30,0,0],[299,557,575,559,30,0,0],[299,518,598,522,2.59,0,0],[299,518,599,522,0.1,0,0],[299,518,652,522,2.49,0,0],[299,518,615,522,2.59,0,0],[299,518,576,522,2.49,0,0],[299,518,616,522,2.59,0,0],[299,518,666,522,2.49,0,0],[299,518,617,522,0.1,0,0],[299,518,560,522,2.59,0,0],[299,518,541,522,2.59,0,0],[299,518,636,522,0.1,0,0],[299,518,561,522,3.59,0,0],[299,518,577,522,3.59,0,0],[299,518,578,522,0.1,0,0],[299,518,637,522,3.49,0,0],[299,518,618,522,3.59,0,0],[299,518,562,522,2.59,0,0],[299,518,638,522,2.59,0,0],[299,518,639,522,2.59,0,0],[299,518,619,522,3.49,0,0],[299,518,521,522,2.49,0,0],[299,518,667,522,2.49,0,0],[299,518,579,522,2.49,0,0],[299,518,653,522,3.59,0,0],[299,518,580,522,3.49,0,0],[299,518,640,522,0.1,0,0],[299,518,620,522,2.59,0,0],[299,518,654,522,2.49,0,0],[299,475,600,525,1.1,0,0],[299,475,601,525,0.1,0,0],[299,475,655,525,1,0,0],[299,475,621,525,1.1,0,0],[299,475,581,525,1,0,0],[299,475,622,525,1.1,0,0],[299,475,668,525,1,0,0],[299,475,623,525,0.1,0,0],[299,475,563,525,1.1,0,0],[299,475,542,525,1.1,0,0],[299,475,641,525,0.1,0,0],[299,475,564,525,1.1,0,0],[299,475,582,525,1.1,0,0],[299,475,583,525,0.1,0,0],[299,475,642,525,1,0,0],[299,475,624,525,1.1,0,0],[299,475,565,525,1.1,0,0],[299,475,643,525,1.1,0,0],[299,475,644,525,1.1,0,0],[299,475,625,525,1,0,0],[299,475,524,525,1,0,0],[299,475,669,525,1,0,0],[299,475,584,525,1,0,0],[299,475,656,525,1.1,0,0],[299,475,585,525,1,0,0],[299,475,645,525,0.1,0,0],[299,475,626,525,1.1,0,0],[299,475,657,525,1,0,0],[253,471,472,473,7,0,0],[670,475,476,473,18,0,0],[338,489,490,491,60,21,0],[290,485,569,494,6.49,0,0],[290,485,659,494,6.49,0,0],[290,485,570,494,6.49,0,0],[290,485,671,494,6.49,0,0],[290,485,629,494,6.49,0,0],[290,485,588,494,6.49,0,0],[290,485,589,494,6.49,0,0],[290,485,648,494,6.49,0,0],[290,485,590,494,6.49,0,0],[290,485,530,494,6.49,0,0],[290,485,514,494,6.49,0,0],[290,485,660,494,6.49,0,0],[290,485,661,494,6.49,0,0],[290,485,604,494,6.49,0,0],[290,485,531,494,6.49,0,0],[290,485,546,494,6.49,0,0],[290,485,547,494,6.49,0,0],[290,485,605,494,6.49,0,0],[290,485,662,494,6.49,0,0],[290,485,591,494,6.49,0,0],[290,485,532,494,6.49,0,0],[290,485,606,494,6.49,0,0],[290,485,607,494,6.49,0,0],[290,485,592,494,6.49,0,0],[290,485,493,494,6.49,0,0],[290,485,649,494,6.49,0,0],[290,485,672,494,6.49,0,0],[290,485,673,494,6.49,0,0],[290,485,548,494,6.49,0,0],[290,485,630,494,6.49,0,0],[290,485,549,494,6.49,0,0],[290,485,663,494,6.49,0,0],[290,485,674,494,6.49,0,0],[290,485,608,494,6.49,0,0],[290,485,593,494,6.49,0,0],[290,485,631,494,6.49,0,0],[290,533,534,535,5,0,0],[290,533,550,535,5,0,0],[290,533,609,535,5,0,0],[290,533,594,535,5,0,0],[290,533,595,535,5,0,0],[290,533,632,535,5,0,0],[290,533,551,535,5,0,0],[675,517,502,503,41.79,21,0],[675,497,498,499,14.88,21,0],[676,518,519,483,120,0,0],[302,505,506,505,80.04,0,0],[302,557,558,559,30,0,0],[302,557,574,559,30,0,0],[302,557,635,559,30,0,0],[302,557,613,559,30,0,0],[302,557,614,559,30,0,0],[302,557,651,559,30,0,0],[302,557,575,559,30,0,0],[302,518,598,522,2.59,0,0],[302,518,677,522,2.49,0,0],[302,518,599,522,0.1,0,0],[302,518,652,522,2.49,0,0],[302,518,615,522,2.59,0,0],[302,518,616,522,2.59,0,0],[302,518,666,522,2.49,0,0],[302,518,617,522,0.1,0,0],[302,518,560,522,2.59,0,0],[302,518,541,522,2.59,0,0],[302,518,678,522,2.59,0,0],[302,518,679,522,0.1,0,0],[302,518,636,522,0.1,0,0],[302,518,561,522,3.59,0,0],[302,518,577,522,3.59,0,0],[302,518,578,522,0.1,0,0],[302,518,637,522,3.49,0,0],[302,518,680,522,2.59,0,0],[302,518,618,522,3.59,0,0],[302,518,562,522,2.59,0,0],[302,518,638,522,2.59,0,0],[302,518,639,522,2.59,0,0],[302,518,619,522,3.49,0,0],[302,518,521,522,2.49,0,0],[302,518,667,522,2.49,0,0],[302,518,579,522,2.49,0,0],[302,518,653,522,3.59,0,0],[302,518,580,522,3.49,0,0],[302,518,681,522,2.59,0,0],[302,518,640,522,0.1,0,0],[302,518,620,522,2.59,0,0],[302,518,654,522,2.49,0,0],[302,475,600,525,1.1,0,0],[302,475,682,525,1,0,0],[302,475,601,525,0.1,0,0],[302,475,655,525,1,0,0],[302,475,621,525,1.1,0,0],[302,475,622,525,1.1,0,0],[302,475,668,525,1,0,0],[302,475,623,525,0.1,0,0],[302,475,563,525,1.1,0,0],[302,475,542,525,1.1,0,0],[302,475,683,525,1.1,0,0],[302,475,684,525,0.1,0,0],[302,475,641,525,0.1,0,0],[302,475,564,525,1.1,0,0],[302,475,582,525,1.1,0,0],[302,475,583,525,0.1,0,0],[302,475,642,525,1,0,0],[302,475,685,525,1.1,0,0],[302,475,624,525,1.1,0,0],[302,475,565,525,1.1,0,0],[302,475,643,525,1.1,0,0],[302,475,644,525,1.1,0,0],[302,475,625,525,1,0,0],[302,475,524,525,1,0,0],[302,475,669,525,1,0,0],[302,475,584,525,1,0,0],[302,475,656,525,1.1,0,0],[302,475,585,525,1,0,0],[302,475,686,525,1.1,0,0],[302,475,645,525,0.1,0,0],[302,475,626,525,1.1,0,0],[302,475,657,525,1,0,0],[354,471,472,473,7,0,0],[394,475,476,473,18,0,0],[687,489,490,491,60,21,0],[688,485,569,494,6.49,0,0],[688,485,659,494,6.49,0,0],[688,485,570,494,6.49,0,0],[688,485,671,494,6.49,0,0],[688,485,629,494,6.49,0,0],[688,485,588,494,6.49,0,0],[688,485,589,494,6.49,0,0],[688,485,648,494,6.49,0,0],[688,485,590,494,6.49,0,0],[688,485,530,494,6.49,0,0],[688,485,689,494,6.49,0,0],[688,485,514,494,6.49,0,0],[688,485,660,494,6.49,0,0],[688,485,690,494,6.49,0,0],[688,485,661,494,6.49,0,0],[688,485,691,494,6.49,0,0],[688,485,604,494,6.49,0,0],[688,485,531,494,6.49,0,0],[688,485,692,494,6.49,0,0],[688,485,546,494,6.49,0,0],[688,485,693,494,6.49,0,0],[688,485,547,494,6.49,0,0],[688,485,605,494,6.49,0,0],[688,485,662,494,6.49,0,0],[688,485,591,494,6.49,0,0],[688,485,532,494,6.49,0,0],[688,485,606,494,6.49,0,0],[688,485,694,494,6.49,0,0],[688,485,607,494,6.49,0,0],[688,485,592,494,6.49,0,0],[688,485,493,494,6.49,0,0],[688,485,649,494,6.49,0,0],[688,485,672,494,6.49,0,0],[688,485,673,494,6.49,0,0],[688,485,548,494,6.49,0,0],[688,485,630,494,6.49,0,0],[688,485,549,494,6.49,0,0],[688,485,663,494,6.49,0,0],[688,485,674,494,6.49,0,0],[688,485,608,494,6.49,0,0],[688,485,695,494,6.49,0,0],[688,485,696,494,6.49,0,0],[688,485,593,494,6.49,0,0],[688,485,631,494,6.49,0,0],[688,533,534,535,5,0,0],[688,533,697,535,5,0,0],[688,533,550,535,5,0,0],[688,533,698,535,5,0,0],[688,533,609,535,5,0,0],[688,533,594,535,5,0,0],[688,533,595,535,5,0,0],[688,533,632,535,5,0,0],[688,533,551,535,5,0,0],[688,533,699,535,5,0,0],[700,497,498,499,14.88,21,0],[701,518,519,483,120,0,0],[702,517,502,503,55.33,21,0],[703,505,506,505,80.04,0,0],[704,557,558,559,30,0,0],[704,557,574,559,30,0,0],[704,557,635,559,30,0,0],[704,557,613,559,30,0,0],[704,557,614,559,30,0,0],[704,557,651,559,30,0,0],[704,557,575,559,30,0,0],[704,518,598,522,2.59,0,0],[704,518,677,522,2.49,0,0],[704,518,599,522,0.1,0,0],[704,518,705,522,2.49,0,0],[704,518,652,522,2.49,0,0],[704,518,615,522,2.59,0,0],[704,518,616,522,2.59,0,0],[704,518,666,522,2.49,0,0],[704,518,617,522,0.1,0,0],[704,518,560,522,2.59,0,0],[704,518,541,522,2.59,0,0],[704,518,678,522,2.59,0,0],[704,518,679,522,0.1,0,0],[704,518,636,522,0.1,0,0],[704,518,561,522,3.59,0,0],[704,518,577,522,3.59,0,0],[704,518,578,522,0.1,0,0],[704,518,637,522,3.49,0,0],[704,518,680,522,2.59,0,0],[704,518,618,522,3.59,0,0],[704,518,562,522,2.59,0,0],[704,518,638,522,2.59,0,0],[704,518,639,522,2.59,0,0],[704,518,619,522,3.49,0,0],[704,518,521,522,2.49,0,0],[704,518,667,522,2.49,0,0],[704,518,706,522,2.49,0,0],[704,518,707,522,2.59,0,0],[704,518,579,522,2.49,0,0],[704,518,653,522,3.59,0,0],[704,518,580,522,3.49,0,0],[704,518,681,522,2.59,0,0],[704,518,708,522,2.59,0,0],[704,518,640,522,0.1,0,0],[704,518,620,522,2.59,0,0],[704,518,654,522,2.49,0,0],[704,475,600,525,1.1,0,0],[704,475,682,525,1,0,0],[704,475,601,525,0.1,0,0],[704,475,709,525,1,0,0],[704,475,655,525,1,0,0],[704,475,621,525,1.1,0,0],[704,475,622,525,1.1,0,0],[704,475,668,525,1,0,0],[704,475,623,525,0.1,0,0],[704,475,563,525,1.1,0,0],[704,475,542,525,1.1,0,0],[704,475,683,525,1.1,0,0],[704,475,684,525,0.1,0,0],[704,475,641,525,0.1,0,0],[704,475,564,525,1.1,0,0],[704,475,582,525,1.1,0,0],[704,475,583,525,0.1,0,0],[704,475,642,525,1,0,0],[704,475,685,525,1.1,0,0],[704,475,624,525,1.1,0,0],[704,475,565,525,1.1,0,0],[704,475,643,525,1.1,0,0],[704,475,644,525,1.1,0,0],[704,475,625,525,1,0,0],[704,475,524,525,1,0,0],[704,475,669,525,1,0,0],[704,475,710,525,1,0,0],[704,475,711,525,1.1,0,0],[704,475,584,525,1,0,0],[704,475,656,525,1.1,0,0],[704,475,585,525,1,0,0],[704,475,686,525,1.1,0,0],[704,475,712,525,1.1,0,0],[704,475,645,525,0.1,0,0],[704,475,626,525,1.1,0,0],[704,475,657,525,1,0,0],[356,471,472,473,7,0,0],[397,475,476,473,18,0,0],[713,489,490,491,60,21,0]],\"c\":[[714,715,8,716,717,718],[719,720,2,716,717,718],[721,722,8,723,717,724],[725,726,2,727,717,724],[474,722,2,723,728,729],[480,730,8,723,728,729],[484,731,732,716,733,734],[504,735,29,716,717,736],[504,726,737,716,717,738],[10,739,38,716,717,738],[508,715,34,716,717,718],[508,740,29,727,717,724],[741,742,737,723,733,743],[509,744,745,716,717,746],[515,742,34,723,717,724],[515,715,18,716,728,747],[748,749,38,723,717,724],[748,742,750,716,733,734],[751,752,29,723,728,753],[754,720,745,723,733,755],[756,735,34,723,728,747],[756,740,757,716,733,758],[759,740,53,716,717,718],[527,749,57,716,717,738],[760,740,38,723,728,761],[760,722,762,716,717,736],[32,763,762,723,733,734],[32,735,53,723,717,724],[764,720,57,723,717,724],[765,720,61,716,717,738],[538,720,53,723,728,729],[766,735,57,723,728,753],[766,742,64,716,717,738],[766,767,768,716,733,743],[24,749,61,723,728,747],[31,767,769,716,733,770],[55,739,64,723,728,729],[40,735,68,716,728,771],[772,752,86,716,728,761],[54,744,90,716,717,718],[773,730,114,716,717,718],[774,752,90,723,728,747],[88,715,775,716,733,755],[776,744,114,727,717,724],[776,722,118,716,717,738],[65,749,18,723,728,777],[778,715,779,716,733,755],[780,731,100,716,728,747],[781,763,118,723,728,753],[70,740,114,723,728,771],[72,752,149,716,717,736],[782,752,149,727,717,724],[596,731,122,716,717,736],[91,735,126,716,717,736],[597,722,783,716,733,743],[784,739,122,723,728,761],[785,731,149,723,728,761],[786,731,130,716,728,761],[787,731,158,716,728,747],[787,742,126,723,728,761],[94,735,173,716,717,746],[94,767,162,716,717,718],[132,744,34,723,728,777],[156,739,162,723,728,771],[115,763,169,716,717,736],[602,730,173,723,717,724],[788,730,169,723,728,761],[789,715,203,716,717,718],[603,740,211,716,717,736],[164,744,207,716,717,736],[610,740,173,723,728,747],[790,735,203,723,728,753],[790,715,8,727,733,791],[792,739,207,727,717,724],[612,730,211,727,717,724],[134,720,207,723,728,729],[201,744,793,716,733,743],[201,730,794,716,733,795],[201,752,211,723,728,729],[796,722,245,716,717,738],[797,715,245,723,728,729],[176,767,798,716,717,746],[208,752,798,723,733,743],[799,726,301,716,717,746],[800,720,285,716,717,736],[801,739,289,716,717,746],[802,742,249,716,728,729],[803,730,804,716,733,755],[803,752,285,723,728,729],[247,752,301,723,717,724],[251,731,293,716,717,736],[246,752,805,716,717,746],[806,742,289,723,728,761],[283,742,293,723,728,761],[807,720,297,716,717,746],[807,752,805,723,733,770],[808,744,340,716,717,746],[809,735,297,723,728,761],[809,722,301,723,728,747],[810,744,340,723,728,729],[299,739,53,727,733,811],[670,726,348,716,717,746],[812,730,402,716,717,718],[286,739,813,716,733,743],[814,740,399,716,717,718],[675,744,352,716,728,761],[675,742,344,716,728,729],[815,763,348,723,728,761],[815,739,816,716,733,758],[817,731,396,716,717,746],[818,722,819,716,717,718],[342,767,396,723,728,761],[342,722,399,723,728,753],[820,744,402,723,717,724],[346,726,819,723,733,770],[350,742,402,723,728,747],[821,763,415,716,717,718],[394,739,412,716,717,736],[822,752,415,723,717,724],[341,744,406,716,728,761],[341,739,823,716,733,734],[400,742,824,716,733,755],[400,767,409,716,728,771],[825,744,412,727,717,724],[825,722,415,723,728,771],[826,763,468,716,717,746],[702,735,827,716,717,736],[702,742,412,723,728,761],[828,730,64,727,733,829],[828,722,830,716,717,746],[831,763,468,723,728,761],[831,731,419,716,728,747],[831,767,832,716,733,770],[833,731,86,727,733,834],[356,715,830,723,728,771],[397,752,827,723,728,771],[835,767,836,716,728,729],[837,730,838,716,839,840],[841,731,842,716,839,840],[841,749,843,716,839,840],[844,715,845,716,839,840]],\"k\":[[2,846,847,474],[18,848,847,515],[29,849,847,751],[34,850,847,756],[38,846,847,760],[57,849,847,766],[61,851,847,24],[68,852,847,40],[90,853,847,774],[100,850,847,780],[118,854,847,781],[114,846,847,70],[122,855,847,784],[149,856,847,785],[130,857,847,786],[126,858,847,787],[158,859,847,787],[162,860,847,156],[169,861,847,788],[173,862,847,610],[203,863,847,790],[207,864,847,134],[211,865,847,201],[245,864,847,797],[249,862,847,802],[285,853,847,803],[289,862,847,806],[293,854,847,283],[297,855,847,809],[301,864,847,809],[340,862,847,810],[344,857,847,675],[352,862,847,675],[348,862,847,815],[396,861,847,342],[399,849,847,342],[402,859,847,350],[406,864,847,341],[409,851,847,400],[415,859,847,825],[412,856,847,702],[419,859,847,831],[468,859,847,831],[830,866,839,356],[827,852,839,397],[836,858,839,835],[842,862,839,867],[838,855,839,867],[845,868,839,867],[843,863,839,867],[8,869,870,480],[53,864,870,538],[64,868,870,55],[86,858,870,772],[813,858,871,867],[819,857,871,867],[745,857,871,867],[783,857,871,867],[832,863,871,867],[805,872,871,867],[779,865,871,867],[804,862,871,867],[824,872,871,867],[793,864,871,867],[769,849,871,867],[768,849,871,867],[794,852,871,867],[750,873,871,867],[732,848,871,867],[816,866,871,867],[762,873,871,867],[798,862,871,867],[823,862,871,867],[737,874,871,867],[775,861,871,867],[757,865,871,867]],\"p\":[]}","guardado":1796904097288};
+const WEB=true;
+const muestra=()=>{
+  const p=n=>String(n).padStart(2,'0'), mas30=f=>new Date(Date.parse(f)+30*864e5).toISOString().slice(0,10);
+  const orden=l=>l.sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0).map((f,i)=>({...f,numero:'F-'+String(i+1).padStart(3,'0'),vence:mas30(f.fecha)}));
+  // Agencia: cinco pilotos que solo pagan mantenimiento y, desde octubre, clientes con instalación
+  const alta=[['Peluquería Alba',7],['Fisio Tormes',7],['Estética Nora',7],['Academia Rúa',8],['Despacho Lorca',8],['Podología Sanz',10],['Psicología Cauce',10],['Barbería Central',11],['Nutrición Brío',11],['Veterinaria Duero',12],['Asesoría Plaza',12],['Óptica Mirador',12]];
+  const f1=[],g1=[],f2=[],g2=[];
+  for(let m=7;m<=12;m++){
+    const d=x=>`2027-${p(m)}-${p(x)}`, act=alta.filter(c=>c[1]<=m);
+    for(const [c,a] of act){
+      f1.push({fecha:d(a===m?10:1),cliente:c,concepto:'Mantenimiento mensual',tipo:'Cuota',base:50,iva:21,cobrada:true});
+      if(a===m&&a>=10)f1.push({fecha:d(10),cliente:c,concepto:'Instalación de automatización',tipo:'Proyecto',base:500,iva:21,cobrada:!['Barbería Central','Asesoría Plaza','Óptica Mirador'].includes(c)});
+    }
+    const g=(x,proveedor,concepto,categoria,importe,iva=21,retencion=0,l=g1)=>importe&&l.push({fecha:d(x),proveedor,concepto,categoria,importe,iva,retencion});
+    g(28,'Seguridad Social','Cuota de autónomos','Autónomos',88,0);g(5,'Gestoría','Cuota mensual','Gestoría',60);g(3,'Hostinger','Servidor','Herramientas',12);
+    g(20,'Proveedor de IA','Uso del mes','Herramientas',10+2*act.length);g(20,'Meta','Mensajes de WhatsApp','Herramientas',5+act.length);g(8,'Operadora','Línea de móvil','Teléfono',15);
+    g(12,'Imprenta','Folletos y tarjetas','Publicidad',{10:120,11:90,12:60}[m]);
+    // Negocio cliente
+    let s=m*7919;const r=n=>(s=s*16807%2147483647)%n;
+    const cs=['Carmen Vidal','Lucía Herrero','Inés Mateos','Paula Cid','Rosa Blanco','Elena Marcos','Sara Pinto','Julia Rey','Marta Gil','Ana Torres','Nuria Sáez','Clara Moro'];
+    const sv=[['Limpieza facial',45],['Depilación láser',90],['Bono de 5 masajes',180],['Manicura',28],['Tratamiento corporal',120]];
+    for(const c of cs.slice(0,6))f2.push({fecha:d(1),cliente:c,concepto:'Plan mensual de piel',tipo:'Cuota',base:60,iva:21,cobrada:true});
+    for(let i=0,n=17+m-7+r(4);i<n;i++){const v=sv[r(5)];f2.push({fecha:d(2+r(26)),cliente:cs[r(12)],concepto:v[0],tipo:'Servicio',base:v[1],iva:21,cobrada:m<11||r(7)>0})}
+    g(1,'Arrendador','Alquiler del local','Local',450,21,19,g2);g(28,'Seguridad Social','Cuota de autónomos','Autónomos',290,0,0,g2);g(9,'Distribuidor','Cremas y material','Productos',180+r(90),21,0,g2);g(15,'Compañía eléctrica','Luz y agua','Local',80+r(30),21,0,g2);g(1,'AgencIApyme','Mantenimiento mensual','Herramientas',50,21,0,g2);
+  }
+  const mods=['303','130','390','347','100'];
+  return [
+    {nombre:'AgencIApyme',banda:'#0b1f4b',modelos:mods,facturas:orden(f1),gastos:g1},
+    {nombre:'Estética Nora',banda:'#5a1746',modelos:[...mods,'115','180'],facturas:orden(f2),gastos:g2,
+      citas:[['10:00','Carmen Vidal','Limpieza facial','Ha venido'],['11:00','Paula Cid','Manicura','Ha venido'],['12:30','Julia Rey','Depilación láser','No ha venido'],['16:30','Sara Pinto','Tratamiento corporal','Pendiente'],['18:00','Ana Torres','Bono de 5 masajes','Pendiente']],
+      bot:{mensajes:412,citas:63}}];
+};
+/*FIN*/
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const nm=m=>MES[+m.slice(5,7)-1], dia=f=>`${+f.slice(8)} ${nm(f).slice(0,3)} ${f.slice(0,4)}`;
+const eur=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',useGrouping:'always',minimumFractionDigits:Number.isInteger(n)?0:2}).format(n||0);
+const sum=(l,f)=>l.reduce((t,x)=>t+Math.round(f(x)*100),0)/100;
+const base=x=>x.base, imp=x=>x.importe, total=x=>x.base+Math.round(x.base*x.iva)/100;
+const shift=(m,n)=>{const t=+m.slice(0,4)*12+ +m.slice(5,7)-1+n;return `${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}`};
+const K={mes:m=>m.slice(0,7),tri:m=>m.slice(0,4)+'T'+Math.ceil(+m.slice(5,7)/3),ano:m=>m.slice(0,4)};
+const hoyLocal=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+let D=muestra(), n=0, tab='Citas', sel, meses, hoy;
+const en=(l,k,m)=>l.filter(x=>K[k](x.fecha)===K[k](m));
+const per=(k,m)=>{const f=en(D[n].facturas,k,m),g=en(D[n].gastos,k,m),i=sum(f,base),o=sum(g,imp);return{f,g,i,o,b:sum([i,-o],x=>x),iva:sum(f,x=>total(x)-x.base),hay:f.length+g.length>0}};
+const prep=()=>{
+  const ds=[...D[n].facturas,...D[n].gastos].map(x=>x.fecha).sort(), fin=ds[ds.length-1];
+  hoy=fin>hoyLocal()?fin:hoyLocal(); meses=[];
+  // Los meses van desde el primer dato (o la primera cita) hasta el último; se abre en el mes de hoy si está entre ellos
+  const ini=[ds[0],...(D[n].agenda||[]).map(x=>x.fecha),hoyLocal()].filter(Boolean).sort()[0], ult=[fin,...(D[n].agenda||[]).map(x=>x.fecha)].sort().pop();
+  for(let m=ini.slice(0,7);m<=ult.slice(0,7);m=shift(m,1))meses.push(m);
+  sel=meses.includes(hoyLocal().slice(0,7))?hoyLocal().slice(0,7):meses[meses.length-1];
+};
+// Calendario de citas: un día ya pasado se marca en verde si se consiguió el cliente, en rojo si dijo que no
+// y en naranja si hubo de las dos cosas ese día. "Pendiente" y "Seguimiento" no colorean el día.
+const RES={'cliente conseguido':'verde','no interesado':'rojo'};
+const res=x=>RES[limpia(x.resultado)]||'';
+// Días sin resultado: en gris si ya pasaron (solo seguimiento) y en azul si son hoy o están por venir
+const colorDia=(l,f)=>{if(!l.length)return '';const r=new Set(l.map(res).filter(Boolean));return r.size===2?'naranja':[...r][0]||(f<hoyLocal()?'gris':'azul')};
+const DOW=['L','M','X','J','V','S','D'];
+const calendario=m=>{
+  const ag=D[n].agenda||[], d1=new Date(m+'-01T00:00:00Z'), hueco=(d1.getUTCDay()+6)%7, dias=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate();
+  const celdas=[...Array(hueco)].map(()=>'<span></span>');
+  for(let i=1;i<=dias;i++){const f=`${m}-${String(i).padStart(2,'0')}`,l=ag.filter(x=>x.fecha===f),c=colorDia(l,f);
+    const txt=l.length?`${l.length} ${l.length===1?'cita':'citas'}`:'';
+    celdas.push(`<button class="cd ${c}${f===hoyLocal()?' hoy':''}" data-dia="${f}" aria-label="${i} de ${nm(f)}${txt?': '+txt:''}${c?', '+{verde:'cliente conseguido',rojo:'no interesado',naranja:'unos sí y otros no',gris:'solo seguimiento',azul:'por venir'}[c]:''}"><b>${i}</b><small>${l.length?`<span class="lg">${txt}</span><span class="cr">${l.length}</span>`:''}</small></button>`)}
+  return `<div class="cal">${DOW.map(x=>`<span class="dow">${x}</span>`).join('')}${celdas.join('')}</div>
+    <div class="leg cleg"><span><i class="o verde"></i>Cliente conseguido</span><span><i class="o rojo"></i>No interesado</span><span><i class="o naranja"></i>Unos sí y otros no</span><span><i class="o gris"></i>Solo seguimiento</span><span><i class="o azul"></i>Por venir</span></div>`;
+};
+const detalleDia=f=>{
+  const l=(D[n].agenda||[]).filter(x=>x.fecha===f).sort((a,b)=>a.hora<b.hora?-1:1), si=l.filter(x=>res(x)==='verde'), fac=D[n].facturas.filter(x=>x.fecha===f);
+  const nuevos=[...new Set(fac.filter(x=>!D[n].facturas.some(y=>y.cliente===x.cliente&&y.fecha<f)).map(x=>x.cliente))];
+  $('#dt').textContent=`${+f.slice(8)} de ${nm(f)} de ${f.slice(0,4)}`;
+  $('#dl').innerHTML=`<h3>Citas</h3>${l.map(x=>`<div class="row"><span><b>${esc(x.hora)}</b> ${esc(x.negocio)}</span><span class="chip ${res(x)}">${esc(x.resultado||'Pendiente')}</span><small>${esc(x.tipo)}${nota(x)?'. '+esc(nota(x)):''}</small></div>`).join('')||'<p class="soft">No hay nada planeado este día.</p>'}
+    ${si.length?`<h3>Clientes conseguidos</h3>${si.map(x=>`<p>${esc(x.negocio)}</p>`).join('')}`:''}
+    ${nuevos.length?`<h3>Empiezan a facturar este día</h3>${nuevos.map(c=>`<p>${esc(c)}</p>`).join('')}`:''}
+    ${fac.length?`<details><summary>Facturas de este día (${fac.length})</summary>${fac.map(x=>`<div class="row"><span>${esc(x.cliente)}</span><b>${eur(x.base)}</b><small>${esc(x.concepto)}</small></div>`).join('')}</details>`:''}
+    <p class="soft" style="margin-top:12px">Las citas se apuntan en la hoja CITAS del Excel.</p>`;
+  $('#dlg').showModal();
+};
+// Próximas citas: las de hoy y los 7 días siguientes; si no hay, la siguiente que haya
+// Próximas citas: las de hoy y los 7 días siguientes; si no hay, la siguiente que haya. Tarjetas destacadas, arriba del calendario
+const SEM=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+// Nota de una cita, sin el texto genérico «Primera visita…» (ya se sabe que la primera cita es para presentar el servicio)
+const nota=x=>/^\s*primera visita/i.test(x.notas||'')?'':String(x.notas||'').trim();
+const proximas=m=>{
+  const h=hoyLocal(); if(m<K.mes(h))return '';
+  const fut=(D[n].agenda||[]).filter(x=>x.fecha>=h&&K.mes(x.fecha)===m).sort((a,b)=>(a.fecha+a.hora)<(b.fecha+b.hora)?-1:1);
+  const falta=f=>{const d=Math.round((Date.parse(f)-Date.parse(h))/864e5);return d===0?'Hoy':d===1?'Mañana':`En ${d} días`};
+  const tarjeta=x=>`<button class="pc" data-dia="${x.fecha}" aria-label="${falta(x.fecha)}, ${dia(x.fecha)} a las ${esc(x.hora)}: ${esc(x.tipo)} con ${esc(x.negocio)}">
+    <span class="pd"><small>${SEM[new Date(x.fecha+'T00:00:00Z').getUTCDay()].slice(0,3)}</small><b>${+x.fecha.slice(8)}</b><small>${nm(x.fecha).slice(0,3)}</small></span>
+    <span class="pt"><span class="pf">${falta(x.fecha)} · ${esc(x.hora)}</span><b>${esc(x.negocio)}</b><span class="chip azul">${esc(x.tipo)}</span>${nota(x)?`<small>${esc(nota(x))}</small>`:''}</span></button>`;
+  const sub=fut.length?`${fut.length} ${fut.length===1?'cita por venir':'citas por venir'} en ${nm(m)}`:`No te quedan citas en ${nm(m)}. Apunta las nuevas en la hoja CITAS del Excel.`;
+  return `<section class="wide prox lado"><h2>Próximas citas de ${nm(m)}</h2><p>${sub}</p><div class="pcs">${fut.map(tarjeta).join('')}</div></section>`;
+};
+// Ventas del mes elegido: solo las citas de ese mes hasta hoy
+const embudo=m=>{
+  const h=hoyLocal(), orden=(a,b)=>(a.fecha+a.hora)<(b.fecha+b.hora)?-1:1, todas=(D[n].agenda||[]).filter(x=>x.fecha<=h).sort(orden), ag=todas.filter(x=>K.mes(x.fecha)===m), neg={};
+  const titulo=`<h2>Ventas de ${nm(m)} de ${m.slice(0,4)}</h2>`;
+  if(!ag.length)return `<section class="wide">${titulo}<p class="soft">${m>K.mes(h)?'Este mes aún no ha llegado: sus cifras saldrán cuando tengas las citas.':'No hubo citas este mes.'}</p></section>`;
+  for(const x of ag)(neg[limpia(x.negocio)]||=[]).push(x);
+  const l=Object.values(neg), si=l.filter(c=>c.some(x=>res(x)==='verde')), no=l.filter(c=>!c.some(x=>res(x)==='verde')&&c.some(x=>res(x)==='rojo')), sigue=l.length-si.length-no.length;
+  const hasta=si.map(c=>{const f=c.find(x=>res(x)==='verde'),k=limpia(f.negocio);return todas.filter(x=>limpia(x.negocio)===k&&(x.fecha+x.hora)<=(f.fecha+f.hora)).length}), media=hasta.length?hasta.reduce((a,b)=>a+b,0)/hasta.length:0;
+  const mot={};for(const c of no){const x=c.filter(x=>res(x)==='rojo').pop();mot[x.notas||'Sin motivo']=(mot[x.notas||'Sin motivo']||0)+1}
+  const top=Object.entries(mot).sort((a,b)=>b[1]-a[1]).slice(0,6), mx=Math.max(1,...top.map(x=>x[1]));
+  const bajas=clientes().filter(c=>c.estado==='Baja'&&c.f.length&&K.mes(c.f[c.f.length-1].fecha)===m).length, cierre=si.length+no.length?Math.round(si.length/(si.length+no.length)*100):0;
+  return `<section class="wide">${titulo}<div class="kpi">
+    <div class="dest">Clientes conseguidos<b>${si.length}</b></div><div class="dest">Tasa de cierre<b>${si.length+no.length?cierre+' %':'—'}</b></div>
+    <div${ag.length?'':' class="cero"'}>Citas<b>${ag.length}</b></div><div${l.length?'':' class="cero"'}>Negocios con cita<b>${l.length}</b></div><div${no.length?' class="malo"':' class="cero"'}>Dijeron que no<b>${no.length}</b></div>
+    <div${sigue?'':' class="cero"'}>En seguimiento<b>${sigue}</b></div><div>Citas hasta firmar<b>${hasta.length?media.toLocaleString('es-ES',{maximumFractionDigits:1}):'—'}</b></div><div${bajas?' class="malo"':' class="cero"'}>Bajas<b>${bajas}</b></div></div>
+    ${top.length?`<h3>Por qué dicen que no</h3>${top.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b>${v}</b><em class="bar" style="width:${v/mx*100}%"></em></div>`).join('')}`:'<p class="soft">Este mes nadie ha dicho que no.</p>'}
+    <details class="ayuda"><summary>Cómo se calculan estas cifras</summary><p class="soft">Solo con las citas de ${nm(m)}${m===K.mes(h)?' hasta hoy':''}. La tasa de cierre es conseguidos entre conseguidos y negativas. «Citas hasta firmar» cuenta todas las citas con ese negocio hasta el día que firmó, aunque alguna fuera de otro mes. Las bajas son clientes cuya última cuota fue este mes.</p></details></section>`;
+};
+// Etiqueta de una barra: en el móvil, si hay muchas, solo la inicial del mes
+const etq=t=>/^[0-9]/.test(t)?`<span>${t}</span>`:`<span><em class="lab">${t}</em><em class="ini">${t[0].toUpperCase()}</em></span>`;
+// Cuotas de mantenimiento facturadas en un mes
+const cuotas=m=>en(D[n].facturas,'mes',m).filter(x=>/mensual/i.test(x.tipo)||/mantenimiento/i.test(x.concepto));
+// De dónde vienen los ingresos: puesta en marcha frente a mantenimiento, y cada servicio
+const familia=x=>/mensual/i.test(x.tipo)||/^mantenimiento/i.test(x.concepto)?'Mantenimiento':'Puesta en marcha';
+const CF={'Puesta en marcha':'--in','Mantenimiento':'--cuo'};
+const desglose=f=>{
+  if(!f.length)return '<p class="soft">No hay facturas este mes.</p>';
+  const fam=Object.keys(CF).map(k=>{const l=f.filter(x=>familia(x)===k);return [k,sum(l,base),l.length]}).filter(x=>x[2]);
+  const con=[...new Set(f.map(x=>x.concepto))].map(c=>{const l=f.filter(x=>x.concepto===c);return [c,sum(l,base),l.length,familia(l[0])]}).sort((a,b)=>b[1]-a[1]), mx=Math.max(1,...con.map(x=>x[1]));
+  return `<p class="tot">Total <b>${eur(sum(f,base))}</b></p><div class="pila" role="img" aria-label="${fam.map(([k,v])=>`${k} ${eur(v)}`).join(', ')}">${fam.map(([k,v])=>`<i style="flex:${v};background:var(${CF[k]})"></i>`).join('')}</div>
+    <div class="leg">${fam.map(([k,v,c])=>`<span><i style="background:var(${CF[k]})"></i>${k}: <b>${eur(v)}</b> (${c} ${c===1?'factura':'facturas'})</span>`).join('')}</div>
+    ${con.map(([c,v,k,fm])=>`<button class="row" data-d="srv" data-v="${esc(c)}"><span>${esc(c)}</span><b>${eur(v)}</b><small>${k} ${k===1?'factura':'facturas'} · ${fm}</small><em style="width:${Math.max(1,v/mx*100)}%;background:var(${CF[fm]})"></em></button>`).join('')}`;
+};
+// Medallas: se sube de nivel ganando clientes (cuentan también los que luego se dieron de baja)
+// [nombre, clientes, metal oscuro, metal claro, cinta 1, cinta 2, gema, forma]
+const NIV=[
+  ['Hierro',1,'#4f555e','#d9dee5','#39424f','#8f99a8',null,'moneda'],
+  ['Bronce',5,'#6a3a12','#f6bd86','#7d2a1b','#e8a33c',null,'moneda'],
+  ['Plata',15,'#65707f','#ffffff','#1f4fa8','#e3eaf6',null,'moneda'],
+  ['Oro',30,'#8f6200','#fff3a8','#b0121b','#ffd54a',null,'moneda'],
+  ['Platino',50,'#3f6f86','#f4fcff','#0b2a5c','#7fe3f7',null,'sol'],
+  ['Esmeralda',80,'#8f6200','#fff3a8','#0a5d3a','#7cf2b6','#16c179','sol'],
+  ['Rubí',120,'#8f6200','#fff3a8','#7a0b25','#ff8aa5','#e3123f','sol'],
+  ['Zafiro',175,'#3f6f86','#f4fcff','#0d2f86','#8fb8ff','#2563eb','estrella'],
+  ['Amatista',250,'#3f6f86','#f4fcff','#43166f','#d6a8ff','#9b4de0','estrella'],
+  ['Diamante',350,'#3f6f86','#ffffff','#0b2a5c','#c7f6ff','#c9f5ff','estrella'],
+  ['Leyenda',500,'#6e4300','#fff0a0','#5b0f8a','#ffcf40','#ff3d7f','corona']];
+const nivel=k=>NIV.reduce((r,x,i)=>k>=x[1]?i:r,-1);
+let MID=0;
+const pts=(n,r1,r2,cx=50,cy=78,g=-90)=>[...Array(n*2)].map((_,k)=>{const r=k%2?r2:r1,a=(g+k*180/n)*Math.PI/180;return `${(cx+r*Math.cos(a)).toFixed(2)},${(cy+r*Math.sin(a)).toFixed(2)}`}).join(' ');
+const medalla=(i,t=40,bloq=false,big=false)=>{
+  const [,,o,c,r1,r2,gema,forma]=NIV[i], id='md'+(MID++), u=s=>`url(#${id}${s})`, cx=50, cy=78;
+  // Cinta con rayas y pliegue
+  const cinta=`<polygon points="28,0 47,0 57,50 38,50" fill="${u('r')}"/><polygon points="53,0 72,0 62,50 43,50" fill="${u('r')}"/><polygon points="53,0 72,0 62,50 43,50" fill="#000" opacity=".22"/>`;
+  // Laureles a partir de Oro (dobles desde Zafiro)
+  const hoja=(a,r,s)=>{const x=cx+r*Math.cos(a*Math.PI/180),y=cy+r*Math.sin(a*Math.PI/180);return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${5.2*s}" ry="${2.3*s}" transform="rotate(${(a+90+(a>90?18:-18)).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`};
+  const rama=(r,s)=>[...Array(7)].map((_,k)=>hoja(105+k*17,r,s)+hoja(75-k*17,r,s)).join('');
+  const laurel=i>=3?`<g fill="${u('l')}" stroke="#6b4e0a" stroke-width=".5">${rama(37,1)}${i>=7?rama(43,.8):''}</g>`:'';
+  // Cuerpo según la forma
+  const borde=forma==='moneda'?`<polygon points="${pts(24,31,28.6)}" fill="${u('m')}" stroke="${o}" stroke-width="1"/>`
+    :forma==='sol'?`<polygon points="${pts(12,35,27)}" fill="${u('m')}" stroke="${o}" stroke-width="1"/>`
+    :forma==='estrella'?`<polygon points="${pts(8,36,25)}" fill="${u('m')}" stroke="${o}" stroke-width="1"/><polygon points="${pts(8,30,22,cx,cy,-67.5)}" fill="${u('m')}" stroke="${o}" stroke-width=".6" opacity=".9"/>`
+    :`<polygon points="${pts(16,36,27)}" fill="${u('m')}" stroke="${o}" stroke-width="1"/>`;
+  const disco=`<circle cx="${cx}" cy="${cy}" r="24" fill="${u('m')}" stroke="${o}" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="20" fill="${u('d')}" stroke="${c}" stroke-opacity=".8" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="17.5" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width=".8" stroke-dasharray="1.5 2"/>`;
+  // Emblema: estrella de metal o gema tallada
+  const hex=(r,g=-90)=>[...Array(6)].map((_,k)=>{const a=(g+k*60)*Math.PI/180;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]});
+  const gemaSvg=()=>{const A=hex(13),B=hex(6.5),p=l=>l.map(q=>q.map(v=>v.toFixed(2)).join(',')).join(' ');
+    return `<polygon points="${p(A)}" fill="${gema}" stroke="${o}" stroke-width="1"/>${A.map((q,k)=>`<polygon points="${p([q,A[(k+1)%6],B[(k+1)%6],B[k]])}" fill="${k%3===0?'#fff':'#000'}" opacity="${k%3===0?.4:k%2?.28:.12}"/>`).join('')}<polygon points="${p(B)}" fill="#fff" opacity=".3"/><polygon points="${(cx-4).toFixed(1)},${cy-8} ${cx+1},${cy-9.5} ${cx-2},${cy-4}" fill="#fff" opacity=".85"/>`};
+  const emblema=gema?gemaSvg():`<polygon points="${pts(5,13,5.4,cx,cy-1)}" fill="${u('m')}" stroke="${o}" stroke-width="1" stroke-linejoin="round"/><polygon points="${pts(5,13,5.4,cx,cy-1)}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".6" transform="translate(-.6 -.6)"/>`;
+  const corona=forma==='corona'?`<g transform="translate(0 -2)"><polygon points="33,50 37,34 44,44 50,29 56,44 63,34 67,50" fill="${u('m')}" stroke="${o}" stroke-width="1.2" stroke-linejoin="round"/><circle cx="37" cy="33" r="2.3" fill="${gema}"/><circle cx="50" cy="28" r="2.8" fill="#c9f5ff"/><circle cx="63" cy="33" r="2.3" fill="${gema}"/><rect x="33" y="47" width="34" height="4" rx="1" fill="${o}"/></g>`:'';
+  // Cartela con el número romano
+  // Remate de abajo, estilo emblema de rango: alas de metal que salen de una gema
+  const pluma=(k,lado)=>{const by=105+k*3,tx=6+k*7,ty=95+k*6,mx=(45+tx)/2,my=(by+ty)/2,X=v=>lado?100-v:v;
+    return `<path d="M${X(45)} ${by} Q${X(mx)} ${my-4.5} ${X(tx)} ${ty} Q${X(mx+2)} ${my+1.5} ${X(45)} ${by+3.2} Z" fill="${u('m')}" stroke="${o}" stroke-width=".6" stroke-linejoin="round"/>`};
+  const cg=gema||r2;
+  const cartela=`<g>${[3,2,1,0].map(k=>pluma(k,0)+pluma(k,1)).join('')}<polygon points="50,99 57.5,109.5 50,121 42.5,109.5" fill="${cg}" stroke="${o}" stroke-width=".8"/><polygon points="50,99 57.5,109.5 50,109.5" fill="#fff" opacity=".35"/><polygon points="50,121 42.5,109.5 50,109.5" fill="#000" opacity=".2"/><circle cx="48" cy="104.5" r="1.3" fill="#fff" opacity=".9"/></g>`;
+  const brillo=`<g clip-path="${u('c')}"><ellipse cx="40" cy="62" rx="20" ry="9" fill="#fff" opacity=".28" transform="rotate(-30 40 62)"/>${big?`<polygon class="sweep" points="10,30 22,30 2,130 -10,130" fill="#fff" opacity=".45"/>`:''}</g>`;
+  const clip=forma==='moneda'?`<polygon points="${pts(24,31,28.6)}"/>`:forma==='sol'?`<polygon points="${pts(12,35,27)}"/>`:forma==='estrella'?`<polygon points="${pts(8,36,25)}"/>`:`<polygon points="${pts(16,36,27)}"/>`;
+  const candado=bloq?`<g transform="translate(50 78)"><circle r="12" fill="#0b1328" opacity=".75"/><path d="M-4.5,-1 v-3.5 a4.5,4.5 0 0 1 9,0 v3.5" fill="none" stroke="#c9d5f3" stroke-width="2"/><rect x="-6.5" y="-1.5" width="13" height="9.5" rx="2" fill="#c9d5f3"/></g>`:'';
+  return `<svg class="med${bloq?' bloq':''}${big?' big':''}" viewBox="0 0 100 126" width="${Math.round(t*100/126)}" height="${t}" aria-hidden="true"><defs>
+    <linearGradient id="${id}r" x1="0" x2="1"><stop offset=".0" stop-color="${r1}"/><stop offset=".34" stop-color="${r1}"/><stop offset=".34" stop-color="${r2}"/><stop offset=".66" stop-color="${r2}"/><stop offset=".66" stop-color="${r1}"/><stop offset="1" stop-color="${r1}"/></linearGradient>
+    <linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".35" stop-color="${o}"/><stop offset=".55" stop-color="${c}"/><stop offset=".8" stop-color="${o}"/><stop offset="1" stop-color="${c}"/></linearGradient>
+    <radialGradient id="${id}d" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${o}"/></radialGradient>
+    <linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a6"/><stop offset="1" stop-color="#b58612"/></linearGradient>
+    <clipPath id="${id}c">${clip}</clipPath></defs>
+    ${cinta}<rect x="40" y="44" width="20" height="8" rx="2" fill="${u('m')}" stroke="${o}" stroke-width=".8"/>${laurel}${borde}${disco}${emblema}${corona}${brillo}${cartela}${candado}</svg>`;
+};
+const ganados=()=>{const h=hoyLocal();return clientes().filter(c=>c.firmado&&c.alta&&c.alta<=h).sort((a,b)=>a.alta<b.alta?-1:1)};
+const medallas=al=>{
+  const k=al.length, i=nivel(k), sig=NIV[i+1], ant=i>=0?NIV[i][1]:0, pct=sig?Math.round((k-ant)/(sig[1]-ant)*100):100;
+  const cab=`<div class="mtop"><div class="mfoco">${medalla(Math.max(0,i),190,i<0,true)}</div><div class="mtxt"><p class="mniv">${i>=0?`Nivel ${i+1} de ${NIV.length}`:'Aún sin medalla'}</p><p class="mnom">${i>=0?NIV[i][0]:'Gana tu primer cliente'}</p>
+    <p>Has ganado <b>${k}</b> ${k===1?'cliente':'clientes'} desde el principio${i>=0?`. Medalla conseguida el ${dia(al[NIV[i][1]-1].alta)}`:''}.</p>
+    ${sig?`<div class="msig">${medalla(i+1,64,true)}<div><small>Siguiente medalla</small><b>${sig[0]}</b><div class="mbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Camino a ${sig[0]}"><i style="width:${Math.max(2,pct)}%"></i></div><span>${k-ant} de ${sig[1]-ant} · te faltan <b>${sig[1]-k}</b> ${sig[1]-k===1?'cliente':'clientes'}</span></div></div>`:'<p>Has llegado a lo más alto.</p>'}</div></div>`;
+  const rej=NIV.map((x,j)=>{const ok=k>=x[1];return `<div class="mc${ok?'':' off'}${j===i?' act':''}" style="--i:${j}">${medalla(j,96,!ok)}<b>${x[0]}</b><small>${x[1]} ${x[1]===1?'cliente':'clientes'}</small><span>${ok?`Conseguida el ${dia(al[x[1]-1].alta)}`:`Faltan ${x[1]-k}`}</span></div>`}).join('');
+  return `<section class="wide gx" id="medallas"><h2>Medallas</h2>${cab}<div class="mgrid">${rej}</div><p class="soft">Sube de nivel ganando clientes: cada uno cuenta desde el día en que firma, aunque luego se dé de baja. Hay ${NIV.length} niveles: los metales (Hierro a Platino), las gemas (Esmeralda a Diamante) y Leyenda, con corona, para 500 clientes.</p></section>`;
+};
+// Crecimiento: al pasar por el hueco entre las dos líneas se ve el beneficio acumulado de ese mes
+const tipAcu=e=>{
+  const a=document.querySelector('.acu'); if(!a)return; const t=a.querySelector('.tip'), g=a.querySelector('.guia'), off=()=>{t.hidden=g.hidden=true};
+  const r=a.getBoundingClientRect(), x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height; if(x<0||x>1||y<0||y>1)return off();
+  const I=a.dataset.i.split(',').map(Number), G=a.dataset.g.split(',').map(Number), M=a.dataset.ms.split(','), top=+a.dataset.top, n=I.length, Y=v=>(290-v/top*270)/300;
+  const p=x*Math.max(1,n-1), j=Math.min(Math.max(0,n-2),Math.floor(p)), f=p-j, lerp=L=>n<2?L[0]:L[j]+(L[j+1]-L[j])*f;
+  if(y<Y(lerp(I))-.03||y>Y(lerp(G))+.03)return off();
+  const i=Math.min(n-1,Math.round(p)), b=sum([I[i],-G[i]],v=>v), px=(n<2?.5:i/(n-1))*r.width;
+  g.style.left=px+'px'; g.style.top=Y(I[i])*r.height+'px'; g.style.height=Math.max(2,(Y(G[i])-Y(I[i]))*r.height)+'px';
+  t.innerHTML=`<small>Beneficio acumulado hasta ${nm(M[i])} ${M[i].slice(0,4)}</small><b>${eur(b)}</b>`;
+  t.style.left=Math.min(r.width-190,Math.max(0,px-95))+'px'; t.style.top=Math.max(0,(Y(I[i])+Y(G[i]))/2*r.height-34)+'px'; t.hidden=g.hidden=false;
+};
+for(const t of ['pointermove','pointerdown'])document.addEventListener(t,tipAcu);
+// Resumen global de la empresa: se abre al tocar el logo
+let volver='Panel', vista='';
+const FMT={eur:v=>eur(v),int:v=>Math.round(v).toLocaleString('es-ES'),pct:v=>`${Math.round(v)} %`};
+const cnt=(v,f)=>`<span data-cnt="${v}" data-f="${f}">${FMT[f](v)}</span>`;
+const anima=()=>{
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(const el of document.querySelectorAll('[data-cnt]')){
+    const fin=+el.dataset.cnt, f=FMT[el.dataset.f], t0=performance.now(), dur=1600;
+    const paso=t=>{const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,4);el.textContent=p<1?f(Math.round(fin*e)):f(fin);if(p<1)requestAnimationFrame(paso)};
+    el.textContent=f(0);requestAnimationFrame(paso);
+  }
+};
+const empresa=()=>{
+  const N=D[n], h=hoyLocal(), mh=K.mes(h), F=N.facturas, G=N.gastos, ms=meses.filter(m=>m<=mh), ini=ms[0]||mh;
+  const ing=sum(F,base), gas=sum(G,imp), ben=sum([ing,-gas],x=>x), margen=ing?ben/ing*100:0;
+  const cl=ganados(), act=cl.filter(c=>c.estado==='Alta').length;
+  const ag=(N.agenda||[]).filter(x=>x.fecha<=h), negs={};for(const x of ag)(negs[limpia(x.negocio)]||=[]).push(x);
+  const nl=Object.values(negs), si=nl.filter(c=>c.some(x=>res(x)==='verde')).length, no=nl.filter(c=>!c.some(x=>res(x)==='verde')&&c.some(x=>res(x)==='rojo')).length, cierre=si+no?si/(si+no)*100:0;
+  const mrrM=ms.map(m=>sum(cuotas(m),base)), mrrH=mrrM[mrrM.length-1]||0;
+  const pm=ms.map(m=>per('mes',m));
+  hero(`El recorrido de AgencIApyme desde ${nm(ini)} de ${ini.slice(0,4)}`,cnt(ing,'eur'),`facturados en ${ms.length} meses, sin IVA`,
+    `<div class="duo"><div>Beneficio acumulado<b>${cnt(ben,'eur')}</b></div><div>Clientes conseguidos<b>${cnt(cl.length,'int')}</b></div></div><button class="btn volver" data-t="${volver}">‹ Volver a ${volver}</button>`);
+  $('#hero .big').classList.add('grad');
+  // Dinero acumulado mes a mes
+  let a1=0,a2=0;const cI=[],cG=[];for(const p of pm){a1=sum([a1,p.i],x=>x);a2=sum([a2,p.o],x=>x);cI.push(a1);cG.push(a2)}
+  const top=Math.max(1,a1,a2), X=i=>ms.length<2?500:i/(ms.length-1)*1000, Y=v=>290-v/top*270;
+  const linea=l=>l.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' '), area=l=>`${linea(l)} L${X(l.length-1).toFixed(1)} 300 L0 300 Z`;
+  const ejes=`<div class="ejes">${ms.map(m=>etq(nm(m).slice(0,3))).join('')}</div>`;
+  // Clientes que pagan cada mes
+  const pagan=ms.map(m=>new Set(en(F,'mes',m).map(x=>limpia(x.cliente))).size), mp=Math.max(1,...pagan);
+  // Servicios y sectores
+  const fam=c=>c.replace(/^(Automatización|Mantenimiento)( de)? /i,''), may=s=>s[0].toUpperCase()+s.slice(1);
+  const srv=[...new Set(F.map(x=>fam(x.concepto)))].map(s=>{const l=F.filter(x=>fam(x.concepto)===s);return [may(s),sum(l,base),new Set(l.map(x=>limpia(x.cliente))).size]}).sort((a,b)=>b[1]-a[1]), ms1=Math.max(1,...srv.map(x=>x[1]));
+  let sec=Object.entries(cl.reduce((o,c)=>(o[c.sector]=(o[c.sector]||0)+1,o),{})).sort((a,b)=>b[1]-a[1]); if(sec.length>8)sec=[...sec.slice(0,7),[`Otros ${sec.length-7} sectores`,sum(sec.slice(7),x=>x[1])]]; const ms2=Math.max(1,...sec.filter(x=>!/^Otros /.test(x[0])).map(x=>x[1]));
+  return `<section class="wide gx"><div class="gk">
+      <div><span>Cuotas al mes ahora</span><b>${cnt(mrrH,'eur')}</b><small>${cnt(mrrH*12,'eur')} al año</small></div>
+      <div><span>Margen de beneficio</span><b>${cnt(margen,'pct')}</b><small>de cada 100 € facturados</small></div>
+      <div><span>Clientes de alta</span><b>${cnt(act,'int')}</b><small>de ${cl.length} conseguidos</small></div>
+      <div><span>Tasa de cierre</span><b>${cnt(cierre,'pct')}</b><small>${si} sí de ${si+no} respuestas</small></div>
+      <div><span>Negocios visitados</span><b>${cnt(nl.length,'int')}</b><small>en ${cnt(ag.length,'int')} citas</small></div>
+      <div><span>Gastos totales</span><b>${cnt(gas,'eur')}</b><small>de explotación</small></div></div></section>
+    <section class="wide gx"><h2>Crecimiento</h2>
+      <div class="leg"><span><i style="background:#36d1f0"></i>Facturado acumulado <b>${eur(a1)}</b></span><span><i style="background:#ff4f93"></i>Gastos acumulados <b>${eur(a2)}</b></span><span><i style="background:#36d1f033;border:1px solid #36d1f0"></i>Pon el ratón o el dedo entre las dos líneas para ver el beneficio</span></div>
+      <div class="acu" data-i="${cI.join(',')}" data-g="${cG.join(',')}" data-ms="${ms.join(',')}" data-top="${top}"><div class="tip" hidden></div><div class="guia" hidden></div><div class="gy" style="top:6.7%">${eur(Math.round(top))}</div><div class="gy" style="top:51.7%">${eur(Math.round(top/2))}</div>
+      <svg viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label="Facturado acumulado ${eur(a1)} y gastos acumulados ${eur(a2)}">
+        <defs><linearGradient id="gI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#36d1f0" stop-opacity=".5"/><stop offset="1" stop-color="#36d1f0" stop-opacity="0"/></linearGradient>
+        <linearGradient id="gG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4f93" stop-opacity=".45"/><stop offset="1" stop-color="#ff4f93" stop-opacity="0"/></linearGradient></defs>
+        <line x1="0" x2="1000" y1="20" y2="20"/><line x1="0" x2="1000" y1="155" y2="155"/>
+        <path d="${area(cI)}" fill="url(#gI)"/><path d="${area(cG)}" fill="url(#gG)"/>
+        <path d="${linea(cI)}" class="ln" stroke="#36d1f0"/><path d="${linea(cG)}" class="ln" stroke="#ff4f93"/></svg></div>${ejes}</section>
+    <section class="wide gx"><h2>Ingresos recurrentes (MRR)</h2><div class="mrrh"><b>${cnt(mrrH,'eur')}</b><span>al mes · ${eur(mrrH*12)} al año</span></div>
+      <p class="soft">${mrrM.length>1&&mrrM[mrrM.length-2]?dif(mrrH,mrrM[mrrM.length-2],'el mes pasado')+'. ':''}Lo que entra cada mes por cuotas de mantenimiento, sin IVA y sin contar las puestas en marcha.</p>
+      <div class="gb v">${ms.map((m,i)=>`<div style="--i:${i}" title="${nm(m)}: ${eur(mrrM[i])}"><b>${mrrM[i]>=1000?(mrrM[i]/1000).toLocaleString('es-ES',{maximumFractionDigits:1})+' k':Math.round(mrrM[i])}</b><i style="height:${mrrM[i]/Math.max(1,...mrrM)*100}%"></i>${etq(nm(m).slice(0,3))}</div>`).join('')}</div></section>
+    <section class="wide gx"><h2>Clientes que pagan cada mes</h2><div class="gb">${ms.map((m,i)=>`<div style="--i:${i}"><b>${pagan[i]}</b><i style="height:${pagan[i]/mp*100}%"></i>${etq(nm(m).slice(0,3))}</div>`).join('')}</div></section>
+    <section class="gx"><h2>Lo que más se vende</h2>${srv.map(([s,v,c])=>`<div class="row"><span>${esc(s)}</span><b>${eur(v)}</b><small>${c} ${c===1?'cliente':'clientes'}</small><em style="width:${Math.max(2,v/ms1*100)}%"></em></div>`).join('')}<p class="soft">Puesta en marcha y mantenimiento juntos, sin IVA.</p></section>
+    <section class="gx"><h2>Clientes por sector</h2>${sec.map(([s,v])=>`<div class="row"><span>${esc(s)}</span><b>${v}</b>${/^Otros /.test(s)?'':`<em style="width:${Math.max(2,v/ms2*100)}%"></em>`}</div>`).join('')}</section>
+    ${medallas(ganados())}`;
+};
+const dif=(a,b,t)=>a===b?`Igual que ${t}`:`${eur(Math.abs(sum([a,-b],x=>x)))} ${a>b?'más':'menos'} que ${t}`;
+const barras=(l,color,t)=>{const mx=Math.max(1,...l.map(x=>x[1]));return l.map(([k,v])=>`<button class="row" data-d="${t}" data-v="${esc(k)}"><span>${esc(k)}</span><b>${eur(v)}</b><em style="width:${Math.max(1,v/mx*100)}%;background:var(${color})"></em></button>`).join('')||'<p class="soft">No hay datos en este mes.</p>'};
+const grupo=(l,k,f)=>[...new Set(l.map(x=>x[k]))].map(v=>[v,sum(l.filter(x=>x[k]===v),f)]).sort((a,b)=>b[1]-a[1]);
+const hero=(t,v,s,x='')=>$('#hero').innerHTML=`<h1>${t}</h1><p class="big">${v}</p><p class="sub">${s}</p>${x}`;
+// Datos clave de cada pestaña, en la cabecera: {t: título, v: valor, s: detalle, c: tono (ok, mal, aviso, cel), a: atributos si se puede tocar}
+const hx=(l,cls='')=>`<div class="hx ${cls}">${l.filter(Boolean).map(x=>`<${x.a?`button ${x.a}`:'div'} class="${x.c||''}"><small>${x.t}</small><b>${x.v}</b>${x.s?`<span>${x.s}</span>`:''}</${x.a?'button':'div'}>`).join('')}</div>`;
+const V={
+  // Citas: calendario del mes, ventas (con por qué dicen que no) y las próximas citas
+  Citas(){
+    const l=(D[n].agenda||[]).filter(x=>K.mes(x.fecha)===sel), c=t=>l.filter(x=>res(x)===t).length, vienen=l.filter(x=>x.fecha>=hoyLocal()).length;
+    const h0=hoyLocal(), sig=(D[n].agenda||[]).filter(x=>x.fecha>=h0).sort((a,b)=>(a.fecha+a.hora)<(b.fecha+b.hora)?-1:1)[0], si=c('verde'), no=c('rojo');
+    hero(`Citas de ${nm(sel)} de ${sel.slice(0,4)}`,l.length,[si&&`${si} ${si===1?'cliente conseguido':'clientes conseguidos'}`,no&&`${no} no ${no===1?'interesado':'interesados'}`,vienen&&`${vienen} por venir`].filter(Boolean).join(' · ')||'Sin citas este mes',
+      hx([sig&&{t:sig.fecha===h0?'Próxima cita: hoy':'Próxima cita',v:esc(sig.negocio),s:`${dia(sig.fecha)} · ${esc(sig.hora)}`,c:'cel',a:`data-dia="${sig.fecha}"`},
+        {t:'Clientes conseguidos',v:si,s:`en ${nm(sel)}`,c:si?'ok':''},
+        si+no&&{t:'Tasa de cierre',v:Math.round(si/(si+no)*100)+' %',s:`${si} sí de ${si+no} respuestas`,c:si>=no?'ok':'mal'}]));
+    const pr=proximas(sel);
+    return `${pr}<section class="wide${pr?' lado':''}"><h2>Calendario de citas</h2>${calendario(sel)}</section>${embudo(sel)}`;
+  },
+  Panel(){
+    const a=per('mes',sel), b=per('mes',shift(sel,-1));
+    const duo=hx([{t:'Ingresos',v:eur(a.i),s:'Ver facturas ›',c:'cel',a:'data-d="ing"'},{t:'Gastos',v:eur(a.o),s:'Ver gastos ›',c:'mal',a:'data-d="gas"'},
+      a.i>0&&{t:'Margen',v:Math.round(a.b/a.i*100)+' %',s:'de lo facturado',c:a.b<0?'mal':'ok'}]);
+    hero(`${a.b<0?'Pérdida':'Beneficio'} de ${nm(sel)}`,eur(a.b),!a.hay?'Aún no hay facturas ni gastos este mes':b.hay?dif(a.b,b.b,`en ${nm(shift(sel,-1))}`):'Primer mes con datos',duo);
+    const ult=meses.slice(-13), ps=ult.map(m=>per('mes',m)), mx=Math.max(1,...ps.flatMap(p=>[p.i,p.o]));
+    const e=10**Math.floor(Math.log10(mx)), top=[1,2,3,4,5,6,8,10].map(x=>x*e).find(x=>x>=mx), alto=v=>Math.max(0,v/top*100);
+    return `<section class="wide"><h2>Ingresos y gastos por mes</h2><div class="leg" id="leg"></div>
+      <div class="chart${ult.length>8?' mucho':''}">${[1,.5].map(q=>`<div class="grid" style="top:${(1-q)*200}px">${eur(top*q)}</div>`).join('')}<div class="grid" style="top:200px"></div>
+      ${ult.map((m,i)=>`<button class="col" data-m="${m}" aria-pressed="${m===sel}" aria-label="${nm(m)}: ingresos ${eur(ps[i].i)}, gastos ${eur(ps[i].o)}"><i style="height:${alto(ps[i].i)}%;background:var(--in)"></i><i style="height:${alto(ps[i].o)}%;background:var(--out)"></i>${etq(nm(m).slice(0,3))}</button>`).join('')}</div></section>
+      <section class="wide"><h2>Resumen de ${nm(sel)}</h2><div class="kpi res4">
+        <div>Ingresos<b>${eur(a.i)}</b><small>Sin IVA</small></div><div>Gastos<b>${eur(a.o)}</b><small>Gastos de explotación</small></div>
+        <div class="${a.b<0?'neg':'pos'}">${a.b<0?'Pérdida':'Beneficio'}<b>${eur(a.b)}</b><small>Ingresos menos gastos</small></div><div>IVA<b>${eur(a.iva)}</b><small>Cobrado en tus facturas</small></div></div></section>
+      <section><h2>Ingresos de explotación</h2>${desglose(a.f)}</section>
+      <section><h2>Gastos de explotación</h2>${a.g.length?`<p class="tot">Total <b>${eur(a.o)}</b></p>`:''}${barras(grupo(a.g,'categoria',imp),'--out','cat')}</section>`;
+  },
+  Cobros(){
+    const p=D[n].facturas.filter(x=>!x.cobrada), v=p.filter(x=>x.vence<hoy), g={};
+    for(const x of p)(g[x.cliente]||=[]).push(x);
+    const l=Object.entries(g).map(([c,f])=>({c,f:f.sort((a,b)=>a.vence<b.vence?-1:1),venc:f.filter(x=>x.vence<hoy)}))
+      .sort((a,b)=>b.venc.length-a.venc.length||sum(b.venc,total)-sum(a.venc,total)||(a.f[0].vence<b.f[0].vence?-1:1));
+    const deben=l.filter(x=>x.venc.length);
+    const sv=p.filter(x=>x.vence>=hoy), mh=K.mes(hoy), cob=D[n].facturas.filter(x=>x.cobrada&&K.mes(x.fecha)===mh);
+    hero('Pendiente de cobro',eur(sum(p,total)),v.length?`${eur(sum(v,total))} ya ${v.length===1?'ha vencido (1 factura)':`han vencido (${v.length} facturas)`}, de ${deben.length} ${deben.length===1?'cliente':'clientes'}`:'No hay facturas vencidas',
+      hx([v.length?{t:'Vencido',v:eur(sum(v,total)),s:`${deben.length} ${deben.length===1?'cliente':'clientes'} por reclamar`,c:'mal'}:{t:'Vencido',v:'0 €',s:'Todo al día',c:'ok'},
+        {t:'Aún sin vencer',v:eur(sum(sv,total)),s:`${sv.length} ${sv.length===1?'factura':'facturas'}`,c:'aviso'},
+        {t:`Cobrado en ${nm(mh)}`,v:eur(sum(cob,total)),s:`${cob.length} ${cob.length===1?'factura':'facturas'}`,c:'ok'}]));
+    const fila=x=>`<button class="row" data-d="deu" data-v="${esc(x.c)}"><span>${esc(x.c)}</span><b>${eur(sum(x.f,total))}</b><small>${x.venc.length?`<span class="late">${x.venc.length===1?'1 factura vencida':`${x.venc.length} facturas vencidas`} desde el ${dia(x.venc[0].vence)}</span>${x.f.length>x.venc.length?`. Y ${x.f.length-x.venc.length} sin vencer`:''}`:`${x.f.length===1?esc(x.f[0].concepto):`${x.f.length} facturas`}. Vence el ${dia(x.f[0].vence)}`}</small></button>`;
+    return `${deben.length?`<section class="wide alerta"><h2>Pagos vencidos</h2><div class="lst">${deben.map(fila).join('')}</div><p class="soft">Toca un cliente para ver sus facturas sin pagar. Importes con IVA.</p></section>`:''}
+      <section class="wide"><h2>Pendiente, aún sin vencer</h2><div class="lst">${l.filter(x=>!x.venc.length).map(fila).join('')||'<p>No hay nada más pendiente.</p>'}</div><p class="soft">Importes con IVA.</p></section>`;
+  },
+  // Todos los clientes, por orden alfabético y sin filtro de mes; al tocar uno se abre su ficha
+  Clientes(){
+    const t=clientes(), sectores=[...new Set(t.map(c=>c.sector))].sort((a,b)=>a.localeCompare(b,'es'));
+    FC='';
+    const EST={alta:['De alta',c=>c.estado==='Alta'],pendiente:['Pendientes',c=>c.estado==='Pendiente'],baja:['De baja',c=>c.estado==='Baja'],fallido:['Fallidos',c=>c.estado==='Fallido'],deuda:['Con pagos vencidos',c=>c.deuda.length>0]};
+    if(FE&&!EST[FE])FE='';
+    const l=t.filter(c=>(!FC||c.sector===FC)&&(!FE||EST[FE][1](c)));
+    const cuenta=f=>t.filter(f).length, nc=k=>cuenta(EST[k][1]);
+    const fe=(k,c)=>nc(k)&&{t:EST[k][0],v:nc(k),c,a:`data-fe="${k}" aria-pressed="${FE===k}" title="Ver solo estos"`};
+    hero('Clientes',t.length,'Toca un estado para ver solo esos clientes',
+      buscador('Buscar cliente','Buscar cliente…')+hx([fe('alta','ok'),fe('pendiente','aviso'),fe('fallido','mal'),fe('baja','mal'),fe('deuda','mal')],'abajo chico'));
+    const op=(v,txt,a)=>`<option value="${esc(v)}" ${v===a?'selected':''}>${esc(txt)}</option>`;
+    return `<section class="wide"><h2>${FE?`${EST[FE][0]} <button class="btn quita" data-fe="${FE}">Ver todos</button>`:'Todos los clientes'}</h2>
+      <p class="soft" role="status" id="bqn" data-u="clientes" data-fin="Toca uno para ver su ficha."></p><p class="soft" id="bq0" hidden>Ningún cliente se llama así. Prueba con otra parte del nombre o quita los filtros.</p>
+      <div class="lst">${l.map(c=>`<button class="row cli" data-d="cli" data-v="${esc(c.nombre)}" data-q="${esc(limpia(c.nombre+' '+c.sector))}"><span>${esc(c.nombre)}</span><span class="chips">${chipEstado(c)}</span><small>${esc(c.sector)} · ${c.alta?`Cliente desde el ${dia(c.alta)}`:c.estado==='Fallido'?'Dijo que no':`Primera cita el ${dia(c.desde)}`}</small></button>`).join('')||'<p class="soft">No hay clientes con estos filtros.</p>'}</div></section>`;
+  },
+  Impuestos(){
+    const N=D[n], y=+hoy.slice(0,4), lim=`${y+1}${hoy.slice(4)}`, ini=[...N.facturas,...N.gastos].map(x=>x.fecha).sort()[0];
+    const todos=[y-1,y,y+1].flatMap(plazos).filter(p=>N.modelos.includes(p.m)).sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:0);
+    const fut=todos.filter(p=>p.f>=hoy&&p.f<=lim), pas=todos.filter(p=>p.f<hoy&&p.f>ini&&calc(p).hay).reverse();
+    IT=[...fut,...pas];
+    const prox=fut.filter(p=>p.f===fut[0].f), pagar=sum(prox.map(calc).filter(c=>c.hay&&c.res>0),c=>c.res), dias=Math.round((Date.parse(fut[0].f)-Date.parse(hoy))/864e5);
+    const mods=`${prox.length>1?'Modelos':'Modelo'} ${prox.map(p=>p.m).join(', ').replace(/, (?=[^,]*$)/,' y ')}`;
+    hero('Próximo plazo con Hacienda',dia(fut[0].f),`${mods}. ${dias===0?'Es hoy':`Faltan ${dias} ${dias===1?'día':'días'}`}${pagar?`. A pagar, unos ${eur(pagar)}`:''}`,
+      hx([{t:'Faltan',v:dias===0?'Es hoy':`${dias} ${dias===1?'día':'días'}`,s:mods,c:dias<=15?'mal':dias<=30?'aviso':'cel'},
+        pagar&&{t:'A pagar, unos',v:eur(pagar),s:'según tus facturas y gastos',c:'aviso'}]));
+    const lista=(l,o)=>{const fs=[...new Set(l.map(p=>p.f))];return fs.map((f,j)=>`<div class="dia${o&&j===0?' prim':''}">`+`<p class="fecha"><b>${+f.slice(8)}</b>${nm(f).slice(0,3)} ${f.slice(0,4)}</p><div>${l.filter(p=>p.f===f).map(p=>{const c=calc(p),i=IT.indexOf(p);
+      return `<button class="row" data-d="tax" data-v="${i}"><span>Modelo ${p.m}: ${MOD[p.m][0]}, ${perTxt(p.per)}</span><b>${c.hay&&c.res!=null?eur(Math.abs(c.res)):''}</b><small>${!c.hay?'Sin datos todavía':c.curso?'Periodo en curso: datos hasta hoy':c.res==null?'<span class="ok">Datos listos</span>':`<span class="ok">${c.res<0?'A compensar':'A pagar'}. Datos listos</span>`}${o&&DOM.includes(p.m)?`. Si lo domicilias, hasta el ${dia(menos(p.f,5))}`:''}</small></button>`}).join('')}</div></div>`).join('')};
+    return `<section class="wide"><h2>Calendario de los próximos 12 meses</h2>${lista(fut,1)}
+      ${pas.length?`<details><summary>Plazos ya pasados (${pas.length})</summary>${lista(pas,0)}</details>`:''}</section>
+      <section><h2>Qué modelos presenta ${esc(N.nombre)}</h2>${N.modelos.map(m=>`<p><b>${m}. ${MOD[m][0]}:</b> ${MOD[m][1]}</p>`).join('')}</section>
+      <section><h2>Antes de fiarte de las cifras</h2><p>Está calculado como autónomo en estimación directa. Si creas una sociedad, cambian algunos modelos: en vez de la renta, presentarías el Impuesto de Sociedades (modelos 200 y 202).</p><p>Las cifras son orientativas: la gestoría las revisa, aplica las deducciones que correspondan y presenta los modelos.</p><p class="soft">Si el último día cae en fin de semana, el plazo pasa al lunes. Los festivos no están incluidos: compruébalo en el calendario de la Agencia Tributaria.</p></section>`;
+  },
+  // Posibles clientes de la hoja PÚBLICO OBJETIVO, con enlace a su ficha de Google Maps y su teléfono
+  Público(){
+    const todos=D[n].publico, yaCli=new Set(clientes().map(c=>limpia(c.nombre))), fuera=x=>yaCli.has(limpia(x.negocio)), noq=x=>limpia(x.estado)==='no interesado';
+    const l=todos.filter(x=>!fuera(x)&&!noq(x)), nCli=todos.filter(fuera).length, nNo=todos.filter(x=>!fuera(x)&&noq(x)).length, ord={alta:0,media:1,baja:2}, pr=x=>ord[limpia(x.prioridad)]??3;
+    const sectores=[...new Set(l.map(x=>x.sector))].sort((a,b)=>a.localeCompare(b,'es'));
+    if(!sectores.includes(FP.s))FP.s='';
+    const v=l.filter(x=>(!FP.p||limpia(x.prioridad)===FP.p)&&(!FP.s||x.sector===FP.s)).sort((a,b)=>pr(a)-pr(b)||a.sector.localeCompare(b.sector,'es')||a.negocio.localeCompare(b.negocio,'es'));
+    const cuenta=(f,t)=>{const k=l.filter(f).length;return k?`${k} ${t}`:''};
+    const npa=l.filter(x=>limpia(x.prioridad)==='alta').length;
+    hero('Público objetivo en Salamanca',l.length,'Negocios a los que ofrecer el servicio',buscador('Buscar negocio','Buscar negocio…')+hx([
+      npa&&{t:'Prioridad alta',v:npa,c:'ok',a:`data-fp="alta" aria-pressed="${FP.p==='alta'}" title="Ver solo estos"`},
+      {t:'Por visitar',v:l.filter(x=>limpia(x.estado)==='por visitar').length,c:'cel'},
+      nCli&&{t:'Ya en Clientes',v:nCli,c:'aviso'}],'abajo chico'));
+    const op=(val,t,a)=>`<option value="${esc(val)}" ${val===a?'selected':''}>${esc(t)}</option>`;
+    const ficha=x=>{const tel=String(x.tel).replace(/[^\d+]/g,'');
+      return `<article class="pros" data-q="${esc(limpia([x.negocio,x.sector,x.dir,x.cp].join(' ')))}"><h3>${esc(x.negocio)}<span>${esc(x.estado)}</span></h3>
+        <p><span class="tag">${esc(x.prioridad||'Sin prioridad')}</span>${esc(x.sector)}${x.resenas!==''?` · ${esc(x.resenas)} reseñas en Google`:''}</p>
+        <p class="soft">${esc([x.dir,x.cp].filter(Boolean).join(', '))}${x.fecha?` · Visita: ${esc(x.fecha)}`:''}</p>
+        ${x.notas?`<p>${esc(x.notas)}</p>`:''}
+        <div class="lnk">${/^https?:\/\//i.test(x.web||'')?`<a href="${esc(x.web)}" target="_blank" rel="noopener">${/instagram|facebook|tiktok/i.test(x.web)?'Ver su red social':/treatwell|booksy|fresha|doctoralia|timp\.pro|bewe\.co/i.test(x.web)?'Ver su página de reservas':'Ver su página web'}</a>`:''}<a href="${esc(mapa(x))}" target="_blank" rel="noopener">Ver en Google Maps</a>${tel?`<a href="tel:${esc(tel)}">Llamar al ${esc(x.tel)}</a>`:''}</div></article>`};
+    return `<section class="wide"><h2>Negocios a los que ofrecer el servicio</h2>
+      <div class="filtros"><label>Prioridad <select id="fp">${op('','Todas',FP.p)}${['alta','media','baja'].map(p=>op(p,p[0].toUpperCase()+p.slice(1),FP.p)).join('')}</select></label>
+      <label>Sector <select id="fs">${op('','Todos',FP.s)}${sectores.map(s=>op(s,s,FP.s)).join('')}</select></label></div>
+      <p class="soft" role="status" id="bqn" data-u="negocios" data-fin=""></p><p class="soft" id="bq0" hidden>Ningún negocio coincide. Prueba con otra parte del nombre, la calle o el sector.</p>
+      <details class="ayuda"><summary>Cómo pasa un negocio a Clientes</summary><p class="soft">${nCli||nNo?`Se han quitado de aquí ${[nCli&&`${nCli} que ya están en Clientes (tienen cita o ingreso)`,nNo&&`${nNo} marcados como «No interesado»`].filter(Boolean).join(' y ')}. `:''}Si quedas con uno, apunta la cita en la hoja CITAS y pasará a Clientes como Pendiente; si te paga, apunta el ingreso y pasará como Alta. Si no quiere nada, pon «No interesado» en su estado de la hoja PÚBLICO OBJETIVO y desaparecerá de aquí.</p></details>
+      <div class="lst">${v.map(ficha).join('')||'<p>No hay negocios con estos filtros.</p>'}</div></section>`;
+  }
+};
+let FP={p:'',s:''}, FC='', FE='', Q={};
+// Iconos de la barra de pestañas del móvil
+const ICON={Citas:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  Panel:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  Cobros:'<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>',
+  Clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>',
+  Impuestos:'<path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9.5 14.5l5-6"/><circle cx="9.5" cy="9" r="1"/><circle cx="14.5" cy="14" r="1"/>',
+  Público:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/>'};
+const buscador=(t,txt)=>`<div class="busca" role="search"><label for="bq" class="oculto">${t}</label><input id="bq" type="search" placeholder="${txt}" autocomplete="off" value="${esc(Q[tab]||'')}"></div>`;
+// Buscador de clientes: oculta las filas que no coinciden, sin volver a pintar la página (así no se pierde lo que escribes)
+const filtraCli=()=>{const q=limpia(Q[tab]||''),f=[...document.querySelectorAll('main [data-q]')];let v=0;for(const r of f){const ok=!q||q.split(/\s+/).every(p=>r.dataset.q.includes(p));r.hidden=!ok;if(ok)v++}
+  const n=$('#bqn');if(n){const u=n.dataset.u||'clientes';n.textContent=`${v===f.length?`${f.length} ${u}`:`${v} de ${f.length} ${u}`}${Q[tab]?` con «${Q[tab]}»`:''}. ${n.dataset.fin||''}`}const z=$('#bq0');if(z)z.hidden=v>0||!f.length};
+const mapa=x=>{const q=t=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t).replace(/%20/g,'+'), cp=String(x.cp||'').replace(/^'/,'');
+  const largo=q(`${x.negocio}, ${x.dir}, ${cp} Salamanca`); return largo.length<=250?largo:q(`${x.negocio}, ${cp} Salamanca`)};
+// Impuestos: plazos habituales de la AEAT para un autónomo y cifras orientativas
+const MOD={
+  '303':['IVA','lo que cobras de IVA en tus facturas menos el IVA que pagas en tus gastos. Si sale negativo, se compensa en los trimestres siguientes.'],
+  '130':['adelanto del IRPF','el 20 % de lo que llevas ganado en el año, menos lo que ya adelantaste. No lo presentas si al menos el 70 % de tus ingresos ya llevan retención.'],
+  '115':['retención del alquiler','si alquilas un local, pagas al casero el alquiler menos un 19 %, y ese 19 % lo ingresas tú en Hacienda.'],
+  '390':['resumen anual del IVA','junta los cuatro modelos 303 del año. No se paga nada con él.'],
+  '180':['resumen anual del alquiler','junta los cuatro modelos 115 del año.'],
+  '347':['operaciones de más de 3.005,06 €','lista de clientes y proveedores con los que has superado 3.005,06 € en el año, IVA incluido. Si no hay ninguno, no se presenta.'],
+  '100':['renta','tu declaración del IRPF del año. Se presenta entre abril y el 30 de junio.']
+};
+const DOM=['303','130','115','100'], TRI=['1.er','2.º','3.er','4.º'];
+const perTxt=p=>p.q?`${TRI[p.q-1]} trimestre de ${p.y}`:`año ${p.y}`;
+const finde=d=>{let t=Date.parse(d+'T00:00:00Z');while([0,6].includes(new Date(t).getUTCDay()))t+=864e5;return new Date(t).toISOString().slice(0,10)};
+const menos=(d,k)=>new Date(Date.parse(d+'T00:00:00Z')-k*864e5).toISOString().slice(0,10);
+const plazos=y=>{
+  const p=(m,d)=>finde(`${y}-${m}-${d}`), a={y:y-1}, t4={y:y-1,q:4};
+  const L=[{m:'115',f:p('01','20'),per:t4},{m:'303',f:p('01','30'),per:t4},{m:'130',f:p('01','30'),per:t4},{m:'390',f:p('01','30'),per:a},{m:'180',f:p('01','31'),per:a},{m:'347',f:p('02',y%4?'28':'29'),per:a},{m:'100',f:p('06','30'),per:a}];
+  [['04',1],['07',2],['10',3]].forEach(([mm,q])=>['115','303','130'].forEach(m=>L.push({m,f:p(mm,'20'),per:{y,q}})));
+  return L;
+};
+let IT=[];
+const enP=(l,p)=>l.filter(x=>+x.fecha.slice(0,4)===p.y&&(!p.q||Math.ceil(+x.fecha.slice(5,7)/3)===p.q));
+const hasta=(l,y,q)=>l.filter(x=>+x.fecha.slice(0,4)===y&&+x.fecha.slice(5,7)<=q*3);
+const ivaG=x=>Math.round(x.importe*(x.iva||0))/100, retG=x=>Math.round(x.importe*(x.retencion||0))/100;
+const pagos130=(y,q)=>{const N=D[n],r=[];for(let i=1;i<=q;i++){const rend=sum(hasta(N.facturas,y,i),base)-sum(hasta(N.gastos,y,i),imp);r.push(Math.max(0,Math.round(rend*20)/100-sum(r,x=>x)))}return r};
+const calc=it=>{
+  const N=D[n], p=it.per, f=enP(N.facturas,p), g=enP(N.gastos,p), fin=p.q?`${p.y}-${String(p.q*3).padStart(2,'0')}`:`${p.y}-12`;
+  const c={hay:f.length+g.length>0, curso:K.mes(hoy)<=fin, res:null, l:[], f, g, nota:''};
+  if(it.m==='303'||it.m==='390'){const a=sum(f,x=>total(x)-x.base),b=sum(g,ivaG);c.l=[['IVA de tus facturas',a],['IVA de tus gastos',-b]];c.res=sum([a,-b],x=>x);if(it.m==='390'){c.l.push(['Resultado del año',c.res]);c.res=null;c.nota='Es informativo: lo que había que pagar ya se pagó con cada 303.'}}
+  if(it.m==='130'){const r=pagos130(p.y,p.q),i=sum(hasta(N.facturas,p.y,p.q),base),o=sum(hasta(N.gastos,p.y,p.q),imp);
+    c.l=[['Ingresos del año hasta este trimestre',i],['Gastos del año hasta este trimestre',-o],['Rendimiento',sum([i,-o],x=>x)],['20 % del rendimiento',Math.max(0,Math.round((i-o)*20)/100)],['Ya adelantado en trimestres anteriores',-sum(r.slice(0,-1),x=>x)]];c.res=r[r.length-1];
+    c.f=hasta(N.facturas,p.y,p.q);c.g=hasta(N.gastos,p.y,p.q);c.nota='Si tus ingresos del año anterior fueron bajos, la gestoría puede restar hasta 100 € por trimestre.'}
+  if(it.m==='115'||it.m==='180'){c.g=g.filter(x=>x.retencion>0);c.f=[];c.l=[['Alquiler sin IVA',sum(c.g,imp)]];c.res=sum(c.g,retG);if(it.m==='180'){c.l.push(['Retenciones del año',c.res]);c.res=null;c.nota='Es informativo: la retención ya se pagó con cada 115.'}}
+  if(it.m==='347'){
+    const t={};for(const x of f)t['Cliente: '+x.cliente]=(t['Cliente: '+x.cliente]||0)+Math.round(total(x)*100);
+    for(const x of g.filter(x=>x.iva>0&&!x.retencion))t['Proveedor: '+x.proveedor]=(t['Proveedor: '+x.proveedor]||0)+Math.round((x.importe+ivaG(x))*100);
+    c.l=Object.entries(t).filter(e=>e[1]>300506).map(([k,v])=>[k,v/100]);c.f=[];c.g=[];
+    c.nota=c.l.length?'Importes con IVA. No incluye alquileres con retención ni cuotas sin IVA.':'Nadie supera 3.005,06 € en el año, así que este año no tendrías que presentarlo.'}
+  if(it.m==='100'){const i=sum(f,base),o=sum(g,imp);c.l=[['Ingresos del año',i],['Gastos del año',-o],['Rendimiento de la actividad',sum([i,-o],x=>x)]];c.nota='La cuota final depende de tu situación personal: la calcula la gestoría.'}
+  return c;
+};
+const nf=v=>v.toFixed(2).replace('.',',');
+const texto=(it,c)=>{
+  const t=[`${D[n].nombre}. Modelo ${it.m}: ${MOD[it.m][0]}, ${perTxt(it.per)}`,`Plazo: ${dia(it.f)}`,'',...c.l.map(([a,v])=>`${a}\t${nf(v)}`)];
+  if(c.res!=null)t.push(`${c.res<0?'A compensar':'A pagar'}\t${nf(Math.abs(c.res))}`);
+  if(c.nota)t.push(c.nota);
+  if(c.f.length)t.push('','FACTURAS','Fecha\tNúmero\tCliente\tConcepto\tBase\tIVA\tTotal',...c.f.map(x=>[x.fecha,x.numero||'',x.cliente,x.concepto,nf(x.base),nf(total(x)-x.base),nf(total(x))].join('\t')));
+  if(c.g.length)t.push('','GASTOS','Fecha\tProveedor\tConcepto\tImporte\tIVA\tRetención',...c.g.map(x=>[x.fecha,x.proveedor,x.concepto,nf(x.importe),nf(ivaG(x)),nf(retG(x))].join('\t')));
+  t.push('','Cifras orientativas preparadas con el panel. Pendiente de revisar por la gestoría.');
+  return t.join('\n');
+};
+const detalleTax=i=>{
+  const it=IT[i], c=calc(it), fila=x=>`<div class="row"><span>${esc(x.cliente??x.proveedor)}</span><b>${eur(x.base??x.importe)}</b><small>${esc(x.concepto)}, ${dia(x.fecha)}</small></div>`;
+  $('#dt').textContent=`Modelo ${it.m}, ${perTxt(it.per)}`;
+  $('#dl').innerHTML=`<p>Plazo: <b>${dia(it.f)}</b></p>${c.hay?`<table><tbody>${c.l.map(([a,v])=>`<tr><th>${esc(a)}</th><td>${eur(v)}</td></tr>`).join('')}${c.res!=null?`<tr class="tot"><th>${c.res<0?'A compensar':'A pagar'}</th><td>${eur(Math.abs(c.res))}</td></tr>`:''}</tbody></table>
+    ${c.nota?`<p class="soft">${c.nota}</p>`:''}${c.curso?'<p class="soft">El periodo aún no ha terminado: las cifras pueden cambiar.</p>':''}
+    <button class="btn" data-d="copia" data-v="${i}">Copiar para la gestoría</button><p id="cmsg" role="status"></p>
+    ${c.f.length?`<details><summary>Ver las ${c.f.length} facturas</summary>${c.f.map(fila).join('')}</details>`:''}${c.g.length?`<details><summary>Ver los ${c.g.length} gastos</summary>${c.g.map(fila).join('')}</details>`:''}`
+    :'<p>Todavía no hay datos de este periodo.</p>'}`;
+  $('#dlg').showModal();
+};
+const copia=async i=>{
+  const it=IT[i], t=texto(it,calc(it));
+  try{await navigator.clipboard.writeText(t);$('#cmsg').textContent='Copiado. Pégalo en un correo o en un Excel para la gestoría.'}
+  catch{$('#cmsg').innerHTML='No se ha podido copiar solo. Selecciona este texto y cópialo:<textarea readonly></textarea>';$('#cmsg textarea').value=t}
+};
+const leyenda=m=>{const l=$('#leg');if(l){const p=per('mes',m);l.innerHTML=`<b>${nm(m)}</b><span><i style="background:var(--in)"></i>Ingresos ${eur(p.i)}</span><span><i style="background:var(--out)"></i>Gastos ${eur(p.o)}</span>`}};
+const pinta=()=>{
+  const N=D[n], tabs=Object.keys(V).filter(t=>t!=='Público'||N.publico?.length); if(tab!=='Empresa'&&!tabs.includes(tab))tab=tabs[0];
+  document.documentElement.style.setProperty('--band',N.banda);
+  $('#nav').innerHTML=tabs.map(t=>`<button data-t="${t}" ${t===tab?'aria-current="page"':''}>${ICON[t]?`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg>`:''}<span>${t}</span></button>`).join('');
+  $('#mes').hidden=!['Citas','Panel'].includes(tab); $('#mes').style.display=$('#mes').hidden?'none':'';
+  $('#mesn').textContent=`${nm(sel)} ${sel.slice(0,4)}`; $('#ant').disabled=sel===meses[0]; $('#sig').disabled=sel===meses[meses.length-1];
+  const av=n===0&&EST.aviso?`<section class="wide aviso" role="status"><p>${esc(EST.aviso)}</p>${EST.boton?`<button class="btn" data-a="${EST.boton[0]}">${esc(EST.boton[1])}</button>`:''}</section>`:'';
+  {const al=ganados(), i=nivel(al.length); $('#medh').innerHTML=i>=0?`${medalla(i,36)}<span><small>Nivel ${i+1} de ${NIV.length}</small>${NIV[i][0]}</span>`:'<span><small>Medallas</small>Sin medalla</span>'; $('#medh').setAttribute('aria-label',i>=0?`Medalla ${NIV[i][0]}, nivel ${i+1} de ${NIV.length}, ${al.length} clientes. Ver medallas`:'Aún sin medalla. Ver medallas')}
+  $('#main').innerHTML=av+(tab==='Empresa'?empresa():V[tab]()); if(tab==='Clientes'||tab==='Público')filtraCli(); leyenda(sel); if(tab==='Empresa')$('#home').setAttribute('aria-current','page');else $('#home').removeAttribute('aria-current'); if(tab==='Empresa'&&vista!=='Empresa')anima(); vista=tab;
+  $('#pie').innerHTML=esc(n===0?(N.archivo?EST.txt:`${EST.txt} Datos de ejemplo, como si fuera el ${dia(hoy)}.`):`Cliente de ejemplo con datos inventados, como si fuera el ${dia(hoy)}.`)+(WEB&&n===0?` <button class="btn carga" data-a="cargar">${W.ok?'Cargar otro Excel':'Cargar Excel'}</button>`:'');
+};
+// Un cliente se hace cliente el día de la cita en la que dijo que sí (hoja CITAS); si no hay cita, el de su primera factura.
+// Estado: Baja si así está en la hoja de clientes; Alta si tiene facturas (o así está en la hoja); Fallido si en su última cita dijo
+// que no (o así está en la hoja); si no, Pendiente: tiene citas, o ha firmado pero aún no ha pagado nada. Un negocio entra aquí en
+// cuanto aparece en la hoja CITAS o en la de ingresos, aunque venga de la hoja PÚBLICO OBJETIVO.
+// Deuda: facturas sin cobrar que ya han vencido. Coste: los gastos que llevan "· <cliente>" en el concepto.
+const clientes=()=>{
+  const F=D[n].facturas, ag=D[n].agenda||[], fi=D[n].fichas||[], m=new Map(), k=limpia, hl=hoyLocal();
+  const add=nom=>{const key=k(nom);if(!m.has(key))m.set(key,{nombre:String(nom).trim(),f:[]});return m.get(key)};
+  for(const x of F)add(x.cliente).f.push(x);
+  for(const x of fi)add(x.nombre);
+  for(const x of ag)if(String(x.negocio??'').trim())add(x.negocio);
+  for(const c of m.values()){
+    c.f.sort((a,b)=>a.fecha<b.fecha?-1:1);
+    const ficha=fi.find(x=>k(x.nombre)===k(c.nombre)), mias=ag.filter(x=>k(x.negocio)===k(c.nombre));
+    c.citas=mias.sort((a,b)=>(a.fecha+a.hora)<(b.fecha+b.hora)?-1:1);
+    c.cita=mias.filter(x=>res(x)==='verde').map(x=>x.fecha).sort()[0];
+    const fe=k(ficha?.estado), ult=c.citas[c.citas.length-1];
+    c.estado=fe==='baja'?'Baja':c.f.length||fe==='alta'||fe==='activo'?'Alta':fe==='fallido'?'Fallido':c.cita?'Pendiente':ult&&res(ult)==='rojo'?'Fallido':'Pendiente';
+    c.firmado=!!c.cita||c.f.length>0||c.estado==='Alta'||c.estado==='Baja';
+    c.alta=c.firmado?c.cita||c.f[0]?.fecha||ficha?.alta||c.citas[0]?.fecha||hl:'';
+    c.desde=c.citas[0]?.fecha||ficha?.alta||c.alta||hl;
+    c.sector=ficha?.sector||(D[n].publico||[]).find(x=>k(x.negocio)===k(c.nombre))?.sector||'Sin sector';
+
+    c.deuda=c.f.filter(x=>!x.cobrada&&x.vence<hoy);
+    c.gastos=D[n].gastos.filter(x=>k(x.concepto).endsWith(' · '+k(c.nombre)));
+  }
+  return [...m.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+};
+const COLE={Alta:'verde',Pendiente:'naranja',Baja:'rojo',Fallido:'rojo'};
+const chipEstado=c=>`<span class="chip ${COLE[c.estado]}">${c.estado}</span>${c.deuda.length?`<span class="chip rojo">Debe ${eur(sum(c.deuda,total))}</span>`:''}`;
+const fichaCliente=nombre=>{
+  const c=clientes().find(x=>x.nombre===nombre); if(!c)return;
+  const pag=c.f.filter(x=>x.cobrada&&x.fecha<=hoy), pen=c.f.filter(x=>!x.cobrada);
+  const serv=[...new Set(c.f.map(x=>x.concepto))].map(s=>{const l=c.f.filter(x=>x.concepto===s), mes=/mensual|mantenimiento|cuota/i.test(l[0].tipo+' '+s);
+    return `<div class="row"><span>${esc(s)}</span><b>${eur(l[l.length-1].base)}${mes?'/mes':''}</b><small>${mes?`Desde ${nm(l[0].fecha)} de ${l[0].fecha.slice(0,4)}${l.length>1?` hasta ${nm(l[l.length-1].fecha)} de ${l[l.length-1].fecha.slice(0,4)}`:''}: ${l.length} ${l.length===1?'factura':'facturas'}`:`Pago único, el ${dia(l[0].fecha)}`}</small></div>`}).join('');
+  const fact=sum(c.f,base), coste=sum(c.gastos,imp), margen=sum([fact,-coste],x=>x);
+  const firma=c.citas.filter(x=>res(x)==='verde').pop();
+  $('#dt').textContent=c.nombre;
+  $('#dl').innerHTML=`<p class="soft">${esc(c.sector)} ${chipEstado(c)}</p>
+    ${!c.alta?`<h3>${c.estado==='Fallido'?'No ha contratado':'Aún no ha contratado'}</h3><p>${c.estado==='Fallido'?`Dijo que no${(x=>x?` el ${dia(x.fecha)}${x.notas?': '+esc(String(x.notas).replace(/[.\s]+$/,'')):''}`:'')(c.citas.filter(x=>res(x)==='rojo').pop())}.`:`Primera cita el ${dia(c.desde)}. Pasará a Alta en cuanto tenga su primera factura en la hoja de ingresos.`}</p>`:''}
+    ${c.alta?`<h3>Cliente desde</h3><p><b>${+c.alta.slice(8)} de ${nm(c.alta)} de ${c.alta.slice(0,4)}</b>${c.cita?(c.f.length?`, en la reunión en la que contrató. Primera factura: ${dia(c.f[0].fecha)}.`:', en la reunión en la que contrató.'):c.f.length?', fecha de su primera factura.':'.'}</p>`:''}
+    ${c.estado==='Baja'?`<p class="late">Se ha dado de baja. Última factura: ${dia(c.f[c.f.length-1].fecha)}.</p>`:''}
+    ${!c.f.length?(c.cita?`<p>Ha firmado y todavía se está montando: aún no tiene facturas.${firma?.notas?' '+esc(firma.notas):''}</p>`:''):`<h3>Servicios</h3>${serv}`}
+    ${c.deuda.length?`<h3>Pagos vencidos</h3><p class="late">Debe ${eur(sum(c.deuda,total))}: ${c.deuda.length} ${c.deuda.length===1?'factura vencida':'facturas vencidas'}, la primera desde el ${dia(c.deuda[0].vence)}.</p>`:''}
+    ${c.f.length?`<h3>Total pagado</h3><p class="big" style="font-size:36px">${eur(sum(pag,total))}</p><p class="soft">${eur(sum(pag,base))} sin IVA, en ${pag.length} ${pag.length===1?'factura cobrada':'facturas cobradas'}.${pen.length?` Además tiene ${eur(sum(pen,total))} sin cobrar (${pen.length} ${pen.length===1?'factura':'facturas'}).`:''}</p>
+    <h3>Coste y margen</h3>
+    <div class="row"><span>Facturado (sin IVA)</span><b>${eur(fact)}</b></div>
+    <div class="row"><span>Lo que nos cuesta darle servicio</span><b>−${eur(coste)}</b><small>${grupo(c.gastos,'categoria',imp).map(([k,v])=>`${esc(k)} ${eur(v)}`).join(' · ')||'Sin gastos apuntados'}</small></div>
+    <div class="row"><span><b>Margen</b></span><b>${eur(margen)}</b><small>${fact?`${Math.round(margen/fact*100)} % de lo facturado. No incluye tus horas de trabajo.`:''}</small></div>
+    <details><summary>Ver todas sus facturas (${c.f.length})</summary>${[...c.f].reverse().map(x=>`<div class="row"><span>${esc(x.concepto)}</span><b>${eur(total(x))}</b><small>${dia(x.fecha)}. ${x.cobrada?'Cobrada':x.vence<hoy?`<span class="late">Vencida el ${dia(x.vence)}</span>`:`Sin cobrar, vence el ${dia(x.vence)}`}</small></div>`).join('')}</details>`:''}
+    ${c.citas.length?`<details><summary>Ver sus citas (${c.citas.length})</summary>${c.citas.map(x=>`<div class="row"><span><b>${dia(x.fecha)}</b> ${esc(x.hora)}</span><span class="chip ${res(x)}">${esc(x.resultado||'Pendiente')}</span><small>${esc(x.tipo)}${nota(x)?'. '+esc(nota(x)):''}</small></div>`).join('')}</details>`:''}`;
+  $('#dlg').showModal();
+};
+// Cobros: solo las facturas sin pagar de un cliente, y un botón para ir a su ficha en Clientes
+const deudas=nombre=>{
+  const f=D[n].facturas.filter(x=>x.cliente===nombre&&!x.cobrada).sort((a,b)=>a.vence<b.vence?-1:1), v=f.filter(x=>x.vence<hoy), s=f.filter(x=>x.vence>=hoy);
+  const hace=x=>{const d=Math.round((Date.parse(hoy)-Date.parse(x.vence))/864e5);return d===1?'hace 1 día':`hace ${d} días`};
+  const fila=x=>`<div class="row"><span>${esc(x.concepto)}</span><b>${eur(total(x))}</b><small>${x.numero?`Factura ${esc(x.numero)}, del `:'Del '}${dia(x.fecha)}. ${x.vence<hoy?`<span class="late">Vencida el ${dia(x.vence)} (${hace(x)})</span>`:`Vence el ${dia(x.vence)}`}</small></div>`;
+  $('#dt').textContent=nombre;
+  $('#dl').innerHTML=`${v.length?`<h3 class="late">Vencidas: ${eur(sum(v,total))}</h3>${v.map(fila).join('')}`:''}
+    ${s.length?`<h3>Sin vencer: ${eur(sum(s,total))}</h3>${s.map(fila).join('')}`:''}
+    ${f.length?'':'<p>No tiene nada pendiente.</p>'}<p class="soft">Importes con IVA.</p>
+    <button class="btn" data-d="vercli" data-v="${esc(nombre)}" style="margin:12px 0 0">Ver ficha del cliente ›</button>`;
+  $('#dlg').showModal();
+};
+const detalle=(t,l)=>{
+  $('#dt').textContent=t;
+  $('#dl').innerHTML=[...l].sort((a,b)=>a.fecha<b.fecha?1:-1).map(x=>`<div class="row"><span>${esc(x.cliente??x.proveedor)}</span><b>${eur(x.base??x.importe)}</b><small>${esc(x.concepto)}, ${dia(x.fecha)}</small></div>`).join('')||'<p>No hay movimientos.</p>';
+  $('#dlg').showModal();
+};
+// Lectura del Excel: si una fila está mal se avisa y no se carga nada, para que las cifras siempre cuadren
+const limpia=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();
+const fecha=v=>{
+  if(typeof v==='number')return new Date(Math.floor(v-25569)*864e5).toISOString().slice(0,10);
+  const s=String(v).trim(), a=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/), f=a?`${a[3]}-${a[2].padStart(2,'0')}-${a[1].padStart(2,'0')}`:s;
+  const d=new Date(f+'T00:00:00Z'); return /^\d{4}-\d\d-\d\d$/.test(f)&&!isNaN(d)&&d.toISOString().startsWith(f)?f:null;
+};
+const num=v=>{
+  if(typeof v==='number')return v;
+  let s=String(v).replace(/[€%\s]/g,''); if(s.includes(','))s=s.replace(/\./g,'').replace(',','.'); else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+  return s===''?NaN:Number(s);
+};
+const leer=(wb,nombres,cols,opt=[])=>{
+  const h=wb.SheetNames.find(x=>nombres.some(w=>limpia(x).includes(w))); if(!h)throw Error(`Falta una hoja de ${nombres[0]}.`);
+  const ws=wb.Sheets[h], todas=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:true}), y0=ws['!ref']?XLSX.utils.decode_range(ws['!ref']).s.r:0;
+  const hi=Math.max(0,todas.slice(0,20).findIndex(r=>r.map(limpia).includes(cols[0]))), filas=todas.slice(hi), cab=(filas[0]||[]).map(limpia), fila=i=>y0+hi+i+2;
+  const falta=cols.filter(c=>!cab.includes(c)); if(falta.length)throw Error(`En la hoja ${h} faltan columnas: ${falta.join(', ')}.`);
+  cols=[...cols,...opt.filter(c=>cab.includes(c))];
+  const mal=[], r=[];
+  filas.slice(1).forEach((f,i)=>{
+    if(f.every(c=>String(c).trim()===''))return;
+    const o=Object.fromEntries(cols.map(c=>[c,f[cab.indexOf(c)]]));
+    for(const c of ['iva','retencion'])if(cols.includes(c)&&String(o[c]).trim()==='')o[c]=0;
+    for(const c of ['fecha','vencimiento'])if(cols.includes(c)&&!(o[c]=fecha(o[c])))mal.push(`${h}, fila ${fila(i)}: ${c} no válida`);
+    for(const c of ['base','iva','importe','retencion'])if(cols.includes(c)&&!Number.isFinite(o[c]=num(o[c])))mal.push(`${h}, fila ${fila(i)}: ${c} no es un número`);
+    if(cols.includes('estado')&&!['cobrada','pendiente'].includes(o.estado=limpia(o.estado)))mal.push(`${h}, fila ${fila(i)}: el estado debe ser Cobrada o Pendiente`);
+    r.push(o);
+  });
+  if(mal.length)throw Error(mal.slice(0,6).join('\n'));
+  return r;
+};
+const pc=v=>v>0&&v<1?Math.round(v*1e4)/100:v;
+const libreria=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(Error('No se ha podido cargar el lector de Excel. Comprueba tu conexión.'));document.head.append(s)});
+const desdeLibro=wb=>{
+  const facturas=leer(wb,['ingreso','factura'],['fecha','cliente','concepto','tipo','base','iva','estado','vencimiento'],['numero']).map(x=>({fecha:x.fecha,numero:x.numero??'',cliente:String(x.cliente),concepto:String(x.concepto),tipo:String(x.tipo),base:x.base,iva:pc(x.iva),vence:x.vencimiento,cobrada:x.estado==='cobrada'}));
+  const gastos=leer(wb,['gasto'],['fecha','proveedor','concepto','categoria','importe'],['iva','retencion']).map(x=>({fecha:x.fecha,proveedor:String(x.proveedor),concepto:String(x.concepto),categoria:String(x.categoria),importe:x.importe,iva:pc(x.iva||0),retencion:pc(x.retencion||0)}));
+  if(!facturas.length&&!gastos.length)throw Error('Las hojas de ingresos y gastos están vacías.');
+  return {facturas,gastos,publico:leePublico(wb),agenda:leeCitas(wb),clientes:leeClientes(wb)};
+};
+// Hoja de clientes (opcional): solo hace falta el nombre y el sector, para filtrar la pestaña Clientes
+const leeClientes=wb=>{
+  const h=wb.SheetNames.find(x=>limpia(x).includes('clientes')); if(!h)return [];
+  const t=XLSX.utils.sheet_to_json(wb.Sheets[h],{header:1,raw:true,defval:''}), hi=t.slice(0,20).findIndex(r=>r.map(limpia).includes('cliente')); if(hi<0)return [];
+  const cab=t[hi].map(limpia), a=cab.indexOf('cliente'), b=cab.findIndex(x=>x.startsWith('sector')), e=cab.indexOf('estado'), f=cab.findIndex(x=>x.startsWith('fecha'));
+  const v=(r,j)=>j<0?'':String(r[j]??'').trim();
+  return t.slice(hi+1).filter(r=>String(r[a]??'').trim()).map(r=>({nombre:String(r[a]).trim(),sector:v(r,b),estado:v(r,e),alta:f<0?'':fecha(r[f])||''}));
+};
+// Hoja CITAS (opcional): fecha, hora, negocio, tipo, resultado, notas. Una hora escrita como 10:30 llega como fracción del día
+const CIT=['fecha','hora','negocio','tipo','resultado','notas'];
+const leeCitas=wb=>{
+  const h=wb.SheetNames.find(x=>limpia(x).includes('citas')); if(!h)return null;
+  const t=XLSX.utils.sheet_to_json(wb.Sheets[h],{header:1,raw:true,defval:''}), hi=t.slice(0,20).findIndex(r=>r.map(limpia).includes('negocio')); if(hi<0)return null;
+  const cab=t[hi].map(limpia), k=CIT.map(w=>cab.findIndex(x=>x.startsWith(w)));
+  const hh=v=>typeof v==='number'?`${String(Math.floor(v%1*24+1e-6)).padStart(2,'0')}:${String(Math.round(v%1*1440)%60).padStart(2,'0')}`:String(v).trim();
+  return t.slice(hi+1).map(r=>{const o={};CIT.forEach((c,j)=>o[c]=k[j]<0?'':r[k[j]]);o.fecha=fecha(o.fecha);o.hora=hh(o.hora);for(const c of ['negocio','tipo','resultado','notas'])o[c]=String(o[c]??'').trim();return o})
+    .filter(o=>o.fecha&&o.negocio);
+};
+// Hoja PÚBLICO OBJETIVO: es opcional y no bloquea nada; las filas sin nombre se saltan
+const leePublico=wb=>{
+  const h=wb.SheetNames.find(x=>limpia(x).includes('publico')); if(!h)return [];
+  const t=XLSX.utils.sheet_to_json(wb.Sheets[h],{header:1,raw:true,defval:''}), hi=t.slice(0,20).findIndex(r=>r.map(limpia).includes('negocio')); if(hi<0)return [];
+  const cab=t[hi].map(limpia), c=w=>cab.findIndex(x=>x.startsWith(w)), k={negocio:c('negocio'),sector:c('sector'),prioridad:c('prioridad'),tel:c('telefono'),dir:c('direccion'),cp:c('cp'),resenas:c('resenas'),estado:c('estado'),fecha:c('fecha'),notas:c('por que'),web:c('pagina web')};
+  return t.slice(hi+1).filter(r=>String(r[k.negocio]??'').trim()).map(r=>{const o={};for(const [n,i] of Object.entries(k))o[n]=i<0?'':String(r[i]??'').trim();
+    if(o.fecha&&/^\d+(\.\d+)?$/.test(o.fecha))o.fecha=fecha(+o.fecha)||o.fecha; o.cp=o.cp.replace(/^'/,''); return o});
+};
+// Conexión con el Excel. En la app del PC se lee PRUEBA.xlsx (en la carpeta CLAUDE del Escritorio o, si no está, en el propio Escritorio)
+// y se vigila cada 3 segundos;
+// cada vez que cambia, se guarda una copia en la nube del panel para que el móvil vea lo mismo.
+const RUTAS=[['~/Desktop/CLAUDE/PRUEBA.xlsx','la carpeta CLAUDE del Escritorio'],['~/Desktop/PRUEBA.xlsx','el Escritorio']], DOC='panel/agencia';
+let RUTA=RUTAS[0];
+// Busca el Excel en cada sitio, por orden; devuelve el primero que exista
+const busca=async()=>{let err;for(const r of RUTAS){try{const s=await DK.fs.stat(r[0]);RUTA=r;return s}catch(e){err=e;if(!String(e.message||e).startsWith('ENOENT'))throw e}}throw err};
+let EST={txt:'Conectando con el Excel…',aviso:'',boton:null}, DB=null, DK=null, mt=null, ultimo='';
+const hora=t=>{const d=new Date(t);return `${d.getDate()} ${MES[d.getMonth()].slice(0,3)} a las ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const estado=(txt,aviso='',boton=null)=>{EST={txt:txt??EST.txt,aviso,boton};if(n===0)pinta()};
+const aplica=(d,txt)=>{
+  const antes=sel, prim=!D[0].archivo;
+  D[0]={nombre:D[0].nombre,banda:D[0].banda,modelos:D[0].modelos,facturas:d.facturas,gastos:d.gastos,publico:d.publico||[],agenda:d.agenda||[],fichas:d.clientes||[],archivo:true};
+  EST={txt,aviso:'',boton:null};
+  if(n===0){prep();if(!prim&&meses.includes(antes))sel=antes;pinta()}
+};
+// La copia se guarda compacta: cada texto una sola vez en "s" y las filas con su posición
+const empaqueta=d=>{const s=[],ix=new Map(),i=v=>{v=String(v??'');if(!ix.has(v)){ix.set(v,s.length);s.push(v)}return ix.get(v)};
+  return {v:2,s,f:d.facturas.map(x=>[i(x.fecha),i(x.numero),i(x.cliente),i(x.concepto),i(x.tipo),x.base,x.iva,i(x.vence),x.cobrada?1:0]),g:d.gastos.map(x=>[i(x.fecha),i(x.proveedor),i(x.concepto),i(x.categoria),x.importe,x.iva,x.retencion]),p:(d.publico||[]).map(x=>PUB.map(c=>i(x[c]))),c:(d.agenda||[]).map(x=>CIT.map(c=>i(x[c]))),k:(d.clientes||[]).map(x=>[i(x.nombre),i(x.sector),i(x.estado),i(x.alta)])}};
+const PUB=['negocio','sector','prioridad','tel','dir','cp','resenas','estado','fecha','notas','web'];
+const desempaqueta=o=>{if(o.v!==2)return o;const s=o.s;
+  return {facturas:o.f.map(r=>({fecha:s[r[0]],numero:s[r[1]],cliente:s[r[2]],concepto:s[r[3]],tipo:s[r[4]],base:r[5],iva:r[6],vence:s[r[7]],cobrada:!!r[8]})),
+    gastos:o.g.map(r=>({fecha:s[r[0]],proveedor:s[r[1]],concepto:s[r[2]],categoria:s[r[3]],importe:r[4],iva:r[5],retencion:r[6]})),
+    publico:(o.p||[]).map(r=>Object.fromEntries(PUB.map((c,j)=>[c,s[r[j]]]))),
+    agenda:(o.c||[]).map(r=>Object.fromEntries(CIT.map((c,j)=>[c,s[r[j]]]))),
+    clientes:(o.k||[]).map(r=>({nombre:s[r[0]],sector:s[r[1]],estado:s[r[2]]??'',alta:s[r[3]]??''}))}};
+const masNueva=v=>FOTO&&(!v||!(v.guardado>=FOTO.guardado))?{...FOTO,foto:true}:v;
+const guarda=async(d,t)=>{
+  if(!DB)return; const s=JSON.stringify(empaqueta(d)); if(s===ultimo)return;
+  try{await DB.doc(DOC).set({datos:s,guardado:t});ultimo=s}catch(e){console.error(e)}
+};
+const vigila=async()=>{
+  try{
+    const s=await busca();
+    if(s.mtimeMs!==mt){
+      const b=await DK.fs.readFile(RUTA[0]); await libreria();
+      mt=s.mtimeMs;
+      try{const d=desdeLibro(XLSX.read(b,{type:'array'}));aplica(d,`Conectado a PRUEBA.xlsx de ${RUTA[1]}. Último cambio: ${hora(s.mtimeMs)}.`);guarda(d,s.mtimeMs)}
+      catch(e){estado(null,`El Excel tiene algo mal y no se ha actualizado el panel:\n${e.message}`)}
+    }
+  }catch(e){
+    const m=String(e.message||e);
+    if(m.startsWith('ENOENT'))estado(null,'No encuentro PRUEBA.xlsx ni en la carpeta CLAUDE del Escritorio ni en el Escritorio. Cuando vuelva a estar en uno de los dos sitios, el panel lo leerá solo.');
+    else if(m.startsWith('EPERM'))return pidePermiso();
+    // Si Excel está guardando en ese momento, se vuelve a intentar en el siguiente repaso
+  }
+  setTimeout(vigila,3000);
+};
+const pidePermiso=async()=>{
+  const st=await DK.permissions.state('full-access').catch(()=>'unavailable');
+  if(st==='granted')return vigila();
+  const t=D[0].archivo?null:'Sin conectar al Excel.';
+  if(st==='prompt')estado(t,'Para leer PRUEBA.xlsx en directo, pulsa el botón y dale a Permitir.',['conectar','Conectar con el Excel']);
+  else if(st==='denied')estado(t,'No has dado permiso para leer tus archivos, así que no puedo abrir PRUEBA.xlsx en directo.',['permisos','Cambiar permisos']);
+  else estado(t,`Esta app no puede leer tus archivos ahora mismo (permiso: ${st}). Ciérrala y vuelve a abrirla.`);
+};
+// Icono de la app del ordenador: el emblema «IA» del logo (lo genera herramientas/icono.js)
+const icono=()=>'data:image/png;base64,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';
+const conecta=async()=>{
+  [DK,DB]=await Promise.all(['desktop','db'].map(c=>Promise.resolve(window.claude.use(c)).catch(e=>{console.error(c,e);return null})));
+  if(DK?.fs){
+    DK.app.dock.setIcon(icono()).catch(()=>{});
+    // Mientras no lea el Excel en directo, enseña la última copia guardada
+    if(DB)DB.doc(DOC).get().then(s=>{
+      if(!s.exists)return; const v=s.data(); if(!ultimo)ultimo=v.datos;
+      if(mt===null&&!masNueva(v).foto){const {aviso,boton}=EST;aplica(desempaqueta(JSON.parse(v.datos)),`Copia de PRUEBA.xlsx guardada el ${hora(v.guardado)}. Aún no está leyendo el Excel en directo.`);EST.aviso=aviso;EST.boton=boton;if(n===0)pinta()}
+    }).catch(e=>console.error(e));
+    return pidePermiso();
+  }
+  // En el móvil y en el navegador: la copia que guarda la app del PC
+  const inst=await DK?.install?.state().catch(()=>'unavailable');
+  const boton=inst==='available'?['instalar','Instalar la app del PC']:inst==='installed'&&DK.install.open?['abrir','Abrir la app del PC']:null;
+  const sinPC=boton?'Para conectar el panel con PRUEBA.xlsx, ábrelo como app de Windows.':'';
+  if(!DB)return estado('Sin conexión con el Excel (esta pantalla no da acceso a la copia guardada).',sinPC,boton);
+  const t=setTimeout(()=>{if(!FOTO)estado('Todavía no se ha podido cargar la copia del Excel.',sinPC,boton)},10000);
+  DB.doc(DOC).onSnapshot(s=>{
+    if(!s.metadata.fromCache)clearTimeout(t);
+    if(!s.exists){if(!s.metadata.fromCache&&!FOTO)estado('Aún no hay copia del Excel.',sinPC||'Abre el panel una vez en la app del PC para que guarde la copia.',boton);return}
+    const v=masNueva(s.data());
+    try{aplica(desempaqueta(JSON.parse(v.datos)),`Copia de PRUEBA.xlsx guardada el ${hora(v.guardado)}. Se actualiza sola.`)}catch(e){console.error(e)}
+  },e=>{clearTimeout(t);estado(`No se puede cargar la copia del Excel (error ${e?.code||'desconocido'}).`,sinPC,boton)});
+};
+// Versión web (GitHub Pages): el Excel se elige con un botón y los datos se guardan en este dispositivo.
+// En Chrome y Edge del ordenador se recuerda el archivo y se vuelve a leer solo cada vez que lo guardas.
+// En el iPhone (Safari) hay que volver a cargarlo después de cambiarlo.
+const W={h:null,mt:null,t:0,ok:false}, PICK=WEB&&!!window.showOpenFilePicker;
+const idb=(op,k,v)=>new Promise((ok,ko)=>{const r=indexedDB.open('agenciapyme',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');
+  r.onsuccess=()=>{const s=r.result.transaction('k',op==='get'?'readonly':'readwrite').objectStore('k'),q=op==='get'?s.get(k):s.put(v,k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)};r.onerror=()=>ko(r.error)});
+const botonWeb=()=>['cargar',W.ok?'Cargar otro Excel':'Cargar Excel'];
+const leeArchivo=async(f,txt)=>{
+  try{await libreria();const d=desdeLibro(XLSX.read(await f.arrayBuffer(),{type:'array'}));W.ok=true;aplica(d,txt);
+    idb('put','datos',{datos:JSON.stringify(empaqueta(d)),guardado:f.lastModified,nombre:f.name}).catch(e=>console.error(e));return true}
+  catch(e){estado(null,`No se ha podido leer ${f.name}: ${e.message}`,botonWeb());return false}
+};
+const vigilaWeb=async()=>{
+  clearTimeout(W.t); if(!W.h)return;
+  try{
+    if(await W.h.queryPermission({mode:'read'})!=='granted')return estado(null,`Para seguir leyendo ${W.h.name}, dale permiso otra vez.`,['permitir',`Conectar con ${W.h.name}`]);
+    const f=await W.h.getFile();
+    if(f.lastModified!==W.mt){W.mt=f.lastModified;await leeArchivo(f,`Conectado a ${f.name}. Último cambio: ${hora(f.lastModified)}. Se actualiza solo al guardarlo.`)}
+  }catch(e){if(e.name==='NotFoundError')return estado(null,`No encuentro ${W.h.name}. Si lo has movido o cambiado de nombre, vuelve a elegirlo.`,botonWeb());console.error(e)}
+  W.t=setTimeout(vigilaWeb,3000);
+};
+const cargar=async()=>{
+  if(!PICK)return $('#fx').click();
+  try{const [h]=await window.showOpenFilePicker({types:[{description:'Libro de Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]});
+    W.h=h;W.mt=null;idb('put','archivo',h).catch(e=>console.error(e));estado(null);vigilaWeb()}
+  catch(e){if(e.name!=='AbortError')console.error(e)}
+};
+const arrancaWeb=async()=>{
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.error(e));
+  document.body.insertAdjacentHTML('beforeend','<input type="file" id="fx" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>');
+  $('#fx').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)await leeArchivo(f,`Datos de ${f.name}, cargado el ${hora(Date.now())}. Si lo cambias, vuelve a cargarlo.`)});
+  const g=await idb('get','datos').catch(()=>null);
+  if(g)try{W.ok=true;aplica(desempaqueta(JSON.parse(g.datos)),`Datos de ${g.nombre||'tu Excel'}, guardado el ${hora(g.guardado)}.`)}catch(e){console.error(e)}
+  if(PICK){const h=await idb('get','archivo').catch(()=>null);
+    if(h){W.h=h;const p=await h.queryPermission({mode:'read'}).catch(()=>'denied');
+      return p==='granted'?vigilaWeb():estado(null,`Para leer ${h.name} en directo, pulsa el botón y dale a Permitir.`,['permitir',`Conectar con ${h.name}`])}}
+  if(!g)estado(null,PICK?'Estás viendo datos de ejemplo. Elige tu Excel una vez y el panel se actualizará solo cada vez que lo guardes.':'Estás viendo datos de ejemplo. Carga tu Excel para ver tus datos; si lo cambias, vuelve a cargarlo.',botonWeb());
+  else estado(null);
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.a==='cargar')return cargar();
+  if(b.dataset.a==='permitir')return W.h?.requestPermission({mode:'read'}).then(p=>{if(p==='granted'){estado(null);vigilaWeb()}}).catch(e=>console.error(e));
+  const d=b.dataset, N=D[n];
+  if(d.t){if(d.t==='Empresa'&&tab!=='Empresa')volver=tab;tab=d.t;pinta();scrollTo(0,0)}
+  else if(d.fe!==undefined){FE=FE===d.fe?'':d.fe;pinta()}
+  else if(d.fp!==undefined){FP.p=FP.p===d.fp?'':d.fp;pinta()}
+  else if(d.ir){if(tab!=='Empresa')volver=tab;tab='Empresa';pinta();$('#'+d.ir)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  else if(d.m){sel=d.m;pinta();$(`[data-m="${sel}"]`)?.focus()}
+  else if(b.id==='ant'||b.id==='sig'){sel=shift(sel,b.id==='ant'?-1:1);pinta()}
+  else if(b.id==='cerrar')$('#dlg').close();
+  else if(d.dia)detalleDia(d.dia);
+  else if(d.a==='conectar')DK.permissions.request(['full-access']).then(pidePermiso,pidePermiso);
+  else if(d.a==='permisos')DK.permissions.manage().then(pidePermiso,pidePermiso);
+  else if(d.a==='instalar')DK.install.request().catch(()=>{});
+  else if(d.a==='abrir')DK.install.open().catch(()=>{});
+  else if(d.d==='tax')detalleTax(+d.v);
+  else if(d.d==='copia')copia(+d.v);
+  else if(d.d==='ing')detalle(`Ingresos de ${nm(sel)}`,en(N.facturas,'mes',sel));
+  else if(d.d==='gas')detalle(`Gastos de ${nm(sel)}`,en(N.gastos,'mes',sel));
+  else if(d.d==='cat')detalle(`${d.v}, ${nm(sel)}`,en(N.gastos,'mes',sel).filter(x=>x.categoria===d.v));
+  else if(d.d==='srv')detalle(`${d.v}, ${nm(sel)}`,en(N.facturas,'mes',sel).filter(x=>x.concepto===d.v));
+  else if(d.d==='cli')fichaCliente(d.v);
+  else if(d.d==='deu')deudas(d.v);
+  else if(d.d==='vercli'){$('#dlg').close();tab='Clientes';FE='';Q.Clientes=d.v;pinta();scrollTo(0,0);fichaCliente(d.v)}
+});
+for(const t of ['pointerover','focusin'])document.addEventListener(t,e=>{const c=e.target.closest?.('.col');if(c)leyenda(c.dataset.m);else if(t==='pointerover')leyenda(sel)});
+document.addEventListener('input',e=>{if(e.target.id==='bq'){Q[tab]=e.target.value;filtraCli()}});
+document.addEventListener('keydown',e=>{if(e.target.id!=='bq')return;if(e.key==='Enter'&&tab==='Clientes'){const v=[...document.querySelectorAll('.row.cli:not([hidden])')];if(v.length===1)fichaCliente(v[0].dataset.v)}else if(e.key==='Escape'&&Q[tab]){Q[tab]='';e.target.value='';filtraCli()}});
+document.addEventListener('change',e=>{const id=e.target.id;
+  if(id==='neg'){n=+e.target.value;prep();pinta()}
+  else if(id==='fp'||id==='fs'){FP[id[1]]=e.target.value;pinta();$('#'+id)?.focus()}
+  else if(id==='bq')return;
+  else if(id==='fc'||id==='fe'){if(id==='fc')FC=e.target.value;else FE=e.target.value;pinta();$('#'+id)?.focus()}});
+prep();pinta();
+if(FOTO)try{aplica(desempaqueta(JSON.parse(FOTO.datos)),WEB?'Datos de ejemplo inventados.':`Copia de PRUEBA.xlsx guardada el ${hora(FOTO.guardado)}.`)}catch(e){console.error(e)}
+(async()=>{
+  if(WEB)return arrancaWeb().catch(e=>{console.error(e);estado(`No se han podido recuperar los datos guardados (${String(e?.message||e).slice(0,80)}).`,'',botonWeb())});
+  for(let i=0;i<150&&!window.claude?.use;i++)await new Promise(r=>setTimeout(r,100));
+  if(!window.claude?.use)return estado('Sin conexión con el Excel (el panel está abierto fuera de Claude).');
+  await conecta().catch(e=>{console.error(e);estado(`Sin conexión con el Excel (fallo al conectar: ${String(e?.message||e).slice(0,80)}).`)});
+})();
+}
+</script></body></html>
