@@ -569,7 +569,7 @@ const empresa=()=>{
   const mrrM=ms.map(m=>sum(cuotas(m),base)), mrrH=mrrM[mrrM.length-1]||0;
   const pm=ms.map(m=>per('mes',m));
   hero(`El recorrido de AgencIApyme desde ${nm(ini)} de ${ini.slice(0,4)}`,cnt(ing,'eur'),`facturados en ${ms.length} meses, sin IVA`,
-    `<div class="duo"><div>Beneficio acumulado<b>${cnt(ben,'eur')}</b></div><div>Clientes conseguidos<b>${cnt(cl.length,'int')}</b></div></div><button class="btn volver" data-t="${volver}">‹ Volver a ${volver}</button>`);
+    `<div class="duo"><div>Beneficio acumulado, antes de impuestos<b>${cnt(ben,'eur')}</b></div><div>Clientes conseguidos<b>${cnt(cl.length,'int')}</b></div></div><button class="btn volver" data-t="${volver}">‹ Volver a ${volver}</button>`);
   $('#hero .big').classList.add('grad');
   // Dinero acumulado mes a mes
   let a1=0,a2=0;const cI=[],cG=[];for(const p of pm){a1=sum([a1,p.i],x=>x);a2=sum([a2,p.o],x=>x);cI.push(a1);cG.push(a2)}
@@ -627,8 +627,8 @@ const V={
   Panel(){
     const a=per('mes',sel), b=per('mes',shift(sel,-1));
     const duo=hx([{t:'Ingresos',v:eur(a.i),s:'Ver facturas ›',c:'cel',a:'data-d="ing"'},{t:'Gastos',v:eur(a.o),s:'Ver gastos ›',c:'mal',a:'data-d="gas"'},
-      a.i>0&&{t:'Margen',v:Math.round(a.b/a.i*100)+' %',s:'de lo facturado',c:a.b<0?'mal':'ok'}]);
-    hero(`${a.b<0?'Pérdida':'Beneficio'} de ${nm(sel)}`,eur(a.b),!a.hay?'Aún no hay facturas ni gastos este mes':b.hay?dif(a.b,b.b,`en ${nm(shift(sel,-1))}`):'Primer mes con datos',duo);
+      a.i>0&&{t:'Margen',v:Math.round(a.b/a.i*100)+' %',s:sel===K.mes(hoy)?'mes en curso: faltan gastos':'de lo facturado',c:a.b<0?'mal':sel===K.mes(hoy)?'aviso':'ok'}]);
+    hero(`${a.b<0?'Pérdida':'Beneficio'} de ${nm(sel)}, antes de impuestos`,eur(a.b),(!a.hay?'Aún no hay facturas ni gastos este mes':b.hay?dif(a.b,b.b,`en ${nm(shift(sel,-1))}`):'Primer mes con datos')+(a.hay&&sel===K.mes(hoy)?'. Mes en curso: aún faltan gastos que llegan a final de mes':''),duo);
     const ult=meses.slice(-13), ps=ult.map(m=>per('mes',m)), mx=Math.max(1,...ps.flatMap(p=>[p.i,p.o]));
     const e=10**Math.floor(Math.log10(mx)), top=[1,2,3,4,5,6,8,10].map(x=>x*e).find(x=>x>=mx), alto=v=>Math.max(0,v/top*100);
     return `<section class="wide"><h2>Ingresos y gastos por mes</h2><div class="leg" id="leg"></div>
@@ -636,7 +636,7 @@ const V={
       ${ult.map((m,i)=>`<button class="col" data-m="${m}" aria-pressed="${m===sel}" aria-label="${nm(m)}: ingresos ${eur(ps[i].i)}, gastos ${eur(ps[i].o)}"><i style="height:${alto(ps[i].i)}%;background:var(--in)"></i><i style="height:${alto(ps[i].o)}%;background:var(--out)"></i>${etq(nm(m).slice(0,3))}</button>`).join('')}</div></section>
       <section class="wide"><h2>Resumen de ${nm(sel)}</h2><div class="kpi res4">
         <div>Ingresos<b>${eur(a.i)}</b><small>Sin IVA</small></div><div>Gastos<b>${eur(a.o)}</b><small>Gastos de explotación</small></div>
-        <div class="${a.b<0?'neg':'pos'}">${a.b<0?'Pérdida':'Beneficio'}<b>${eur(a.b)}</b><small>Ingresos menos gastos</small></div><div>IVA<b>${eur(a.iva)}</b><small>Cobrado en tus facturas</small></div></div></section>
+        <div class="${a.b<0?'neg':'pos'}">${a.b<0?'Pérdida':'Beneficio'} antes de impuestos<b>${eur(a.b)}</b><small>Ingresos menos gastos, sin descontar el IRPF</small></div><div>IVA<b>${eur(a.iva)}</b><small>Cobrado en tus facturas</small></div></div></section>
       <section><h2>Ingresos de explotación</h2>${desglose(a.f)}</section>
       <section><h2>Gastos de explotación</h2>${a.g.length?`<p class="tot">Total <b>${eur(a.o)}</b></p>`:''}${barras(grupo(a.g,'categoria',imp),'--out','cat')}</section>`;
   },
@@ -804,7 +804,7 @@ const pinta=()=>{
   $('#mes').hidden=!['Citas','Panel'].includes(tab); $('#mes').style.display=$('#mes').hidden?'none':'';
   $('#mesn').textContent=`${nm(sel)} ${sel.slice(0,4)}`; $('#ant').disabled=sel===meses[0]; $('#sig').disabled=sel===meses[meses.length-1];
   const av=n===0&&EST.aviso?`<section class="wide aviso" role="status"><p>${esc(EST.aviso)}</p>${EST.boton?`<button class="btn" data-a="${EST.boton[0]}">${esc(EST.boton[1])}</button>`:''}</section>`:'';
-  {const al=ganados(), i=nivel(al.length); $('#medh').innerHTML=i>=0?`${medalla(i,36)}<span><small>Nivel ${i+1} de ${NIV.length}</small>${NIV[i][0]}</span>`:'<span><small>Medallas</small>Sin medalla</span>'; $('#medh').setAttribute('aria-label',i>=0?`Medalla ${NIV[i][0]}, nivel ${i+1} de ${NIV.length}, ${al.length} clientes. Ver medallas`:'Aún sin medalla. Ver medallas')}
+  {const al=ganados(), i=nivel(al.length); $('#medh').innerHTML=i>=0?`${medalla(i,36)}<span><small>${al.length} ${al.length===1?'cliente':'clientes'} · nivel ${i+1} de ${NIV.length}</small>${NIV[i][0]}</span>`:`<span><small>${al.length} clientes</small>Sin medalla</span>`; $('#medh').title='Medalla por clientes conseguidos. Toca para ver todos los niveles.'; $('#medh').setAttribute('aria-label',i>=0?`Medalla ${NIV[i][0]}, nivel ${i+1} de ${NIV.length}, ${al.length} clientes. Ver medallas`:'Aún sin medalla. Ver medallas')}
   $('#main').innerHTML=av+(tab==='Empresa'?empresa():V[tab]()); if(tab==='Clientes'||tab==='Público')filtraCli(); leyenda(sel); if(tab==='Empresa')$('#home').setAttribute('aria-current','page');else $('#home').removeAttribute('aria-current'); if(tab==='Empresa'&&vista!=='Empresa')anima(); vista=tab;
   $('#pie').innerHTML=esc(n===0?(N.archivo?EST.txt:`${EST.txt} Datos de ejemplo, como si fuera el ${dia(hoy)}.`):`Cliente de ejemplo con datos inventados, como si fuera el ${dia(hoy)}.`)+(WEB&&n===0?` <button class="btn carga" data-a="cargar">${W.ok?'Cargar otro Excel':'Cargar Excel'}</button>`:'');
 };
