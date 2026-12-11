@@ -6,6 +6,9 @@ Es una **app web instalable (PWA)**: se puede añadir a la pantalla de inicio de
 
 > Proyecto de TFG. Los datos de ejemplo son inventados.
 
+> [!WARNING]
+> **Nunca publiques datos reales en GitHub Pages ni en ningún enlace público.** Esta web es pública: cualquiera puede ver todo lo que va dentro de `index.html`. Los datos de ejemplo se generan con `publicar-web.js`, que quita los nombres de los clientes, las notas y la lista de prospección, y comprueba que no quede ningún nombre del Excel. No subas nunca el Excel ni copias de los datos (`.xlsx`, `.json`, `.csv`): el `.gitignore` los deja fuera.
+
 ## Cómo se usa
 
 1. Abre la web.
@@ -37,7 +40,7 @@ En el iPhone, guarda el Excel en iCloud Drive o en OneDrive para poder elegirlo 
 ## Privacidad
 
 - El Excel se lee en el propio navegador. Los datos se guardan solo en ese dispositivo y nunca se suben a GitHub ni a ningún servidor.
-- Los datos de ejemplo que trae la web son inventados.
+- Los datos de ejemplo que trae la web son inventados y anónimos: los clientes se llaman «Cliente de ejemplo 01», «02»…
 
 ## Tecnología
 

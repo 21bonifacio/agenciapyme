@@ -1,2 +1,7 @@
+# Datos: nunca al repositorio (la web es pública)
 *.xlsx
+*.xls
+*.csv
+*.json
+!manifest.webmanifest
 _*
